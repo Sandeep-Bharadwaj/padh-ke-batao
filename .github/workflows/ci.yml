@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  docker:
+    name: docker compose up with no keys
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Confirm there is no .env file
+        run: test ! -f .env
+      - name: Build and start
+        run: docker compose up -d --build
+      - name: Main screen, health, config and "key not set"
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health; then break; fi
+            sleep 2
+          done
+          echo
+          curl -fsS http://localhost:3000/ | grep -q "Padh Ke Batao"
+          curl -fsS http://localhost:3000/api/config | tee /dev/stderr | grep -q '"llm":false'
+          curl -fsS -X POST http://localhost:3000/api/understand \
+            -H 'content-type: application/json' -d '{"text":"test"}' | grep -q key_not_set
+          curl -fsS "http://localhost:3000/share?text=hello" | grep -q "Padh Ke Batao"
+      - name: Container logs
+        if: always()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down

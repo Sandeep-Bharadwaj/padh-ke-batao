@@ -9,8 +9,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // Lower case, single spaces, and no nukta dot (speech engines write फ़ोन and फोन both ways).
   function norm(text) {
-    return String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return String(text || '').normalize('NFD').replace(/[़়]/g, '').normalize('NFC')
+      .toLowerCase().replace(/\s+/g, ' ').trim();
   }
 
   const any = (t, list) => list.some((re) => re.test(t));

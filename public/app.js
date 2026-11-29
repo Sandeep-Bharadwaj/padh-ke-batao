@@ -10,7 +10,7 @@
     get(k, d) { try { const v = localStorage.getItem('pkb.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('pkb.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
-  const settings = Object.assign({ lang: 'hi', familyName: '', familyNumber: '', captions: true, demo: true }, store.get('settings', {}));
+  const settings = Object.assign({ lang: 'en', familyName: '', familyNumber: '', captions: true, demo: true }, store.get('settings', {}));
 
   const S = {
     lang: settings.lang,
@@ -26,7 +26,7 @@
     hintGiven: false,
     rec: null,
   };
-  const t = () => I.T[S.lang] || I.T.hi;
+  const t = () => I.T[S.lang] || I.T.en;
 
   // ---------- Screen ----------
   function setState(s) { document.body.dataset.state = s; }
@@ -88,14 +88,14 @@
   }
 
   // ---------- Listening ----------
-  // Looked up on every use, so tests can swap in a fake recogniser.
-  const getSR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Looked up on every use, so tests and the demo can swap in a stand-in recogniser.
+  const getSR = () => (demo.on ? DemoRecognizer : (window.SpeechRecognition || window.webkitSpeechRecognition));
   function listen(ms = 8000) {
     return new Promise((resolve) => {
       const SR = getSR();
       if (!SR) return resolve(null);
       const rec = new SR();
-      rec.lang = (I.T[settings.lang] || I.T.hi).speech;
+      rec.lang = (I.T[settings.lang] || I.T.en).speech;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.continuous = false;
@@ -274,7 +274,7 @@
       S.awaiting = null;
       await speak(t().calling);
       const num = target === '1930' ? '1930' : digits(settings.familyNumber);
-      window.location.href = 'tel:' + num;
+      if (!demo.on) window.location.href = 'tel:' + num; // the demo never dials
       return;
     }
     if (W.no.test(' ' + low + ' ') || S.confirmRetried) { S.awaiting = null; return speak(t().ok); }
@@ -289,6 +289,7 @@
     const msg = 'Padh Ke Batao: ' + summary + (S.current && S.current.mode === 'sms' ? '\n\nSMS: ' + S.current.text : '');
     const num = digits(settings.familyNumber).replace(/^\+/, '');
     const to = num.length === 10 ? '91' + num : num;
+    if (demo.on) return speak(t().demoWhatsApp(settings.familyName)); // the demo never sends anything
     window.open('https://wa.me/' + to + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     return speak(t().sentFamily);
   }
@@ -311,7 +312,7 @@
   async function handle(text) {
     setHeard(text);
     S.lang = I.detectLang(text, settings.lang);
-    const low = ' ' + text.toLowerCase().trim() + ' ';
+    const low = ' ' + I.clean(text).trim() + ' ';
     const awaiting = S.awaiting;
     const isStory = R.looksLikeCallStory(text);
 
@@ -360,16 +361,124 @@
   }
 
   function helpPressed() {
+    if (demo.on) stopDemo();
     stopAll();
     $('helpSheet').hidden = false;
     applySettings();
     speak(t().scamOffer);
   }
 
+  // ---------- Self-running demo ----------
+  // A short scripted conversation for judges and the demo video. A second voice speaks
+  // the person's lines, which reach the app through a stand-in recogniser, so the real
+  // flow runs end to end. Nothing is dialled or sent, and saved settings are not changed.
+  const DEMO_LINES = {
+    en: [
+      'Read my SMS.', 'How much is it?', 'Next SMS.', 'Call 1930.', 'No.',
+      'Someone called me. He said he is from the CBI, a parcel in my name has drugs, stay on video call and pay a fine or you will be arrested.',
+      'Send it to my son.',
+    ],
+    hi: [
+      'एसएमएस पढ़ो।', 'कितना पैसा है?', 'अगला एसएमएस।', '1930 को फ़ोन करो।', 'नहीं।',
+      'एक आदमी ने फ़ोन किया, बोला सीबीआई से हूँ, आपके पार्सल में ड्रग्स मिले हैं, वीडियो कॉल पे रहो और पैसे भेजो वरना गिरफ़्तार होगे।',
+      'बेटे को भेजो।',
+    ],
+  };
+  const demo = { on: false, lines: [], saved: null };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function userVoice() {
+    const appVoice = pickVoice(t().speech);
+    const base = t().speech.toLowerCase().split('-')[0];
+    return voices.find((v) => v !== appVoice && v.lang.toLowerCase().replace('_', '-').startsWith(base)) || null;
+  }
+
+  // The person's line: shown on screen and spoken in a second voice.
+  function sayAsUser(text) {
+    setHeard(text);
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window)) return setTimeout(resolve, 600 + 45 * text.length);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = t().speech;
+      const v = userVoice();
+      if (v) u.voice = v;
+      u.rate = 1;
+      u.pitch = 0.8;
+      u.pkbRole = 'user';
+      const guard = setTimeout(resolve, 3000 + 120 * text.length);
+      u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
+      speechSynthesis.speak(u);
+    });
+  }
+
+  class DemoRecognizer {
+    start() {
+      const text = demo.lines.shift();
+      setTimeout(async () => {
+        if (text && demo.on && !this.aborted) {
+          await sayAsUser(text);
+          if (!this.aborted && this.onresult) this.onresult({ results: [[{ transcript: text }]] });
+        }
+        if (this.onend) this.onend();
+      }, 500);
+    }
+    stop() {}
+    abort() { this.aborted = true; }
+  }
+
+  async function playDemo() {
+    if (demo.on) return stopDemo();
+    stopAll();
+    $('helpSheet').hidden = true;
+    const lang = settings.lang === 'hi' ? 'hi' : 'en';
+    S.lang = lang;
+    demo.on = true;
+    demo.lines = DEMO_LINES[lang].slice();
+    demo.saved = { familyName: settings.familyName, familyNumber: settings.familyNumber, demoMode: settings.demo, sampleIdx: S.sampleIdx, hintGiven: S.hintGiven, pending: S.pendingShared };
+    if (!settings.familyNumber) { settings.familyName = t().demoFamily; settings.familyNumber = 'demo'; }
+    settings.demo = true;
+    S.sampleIdx = 0; S.hintGiven = true; S.pendingShared = null; S.current = null;
+    showPending(false);
+    document.body.classList.add('demo-on');
+    $('demoBtn').textContent = '■ Stop demo';
+    if (await speak(t().demoIntro)) {
+      let left = demo.lines.length;
+      while (demo.on && demo.lines.length) {
+        await micPressed();
+        await sleep(400);
+        if (demo.lines.length === left) break; // nothing was taken: do not spin
+        left = demo.lines.length;
+      }
+      if (demo.on) await speak(t().demoEnd);
+    }
+    endDemo();
+  }
+
+  function stopDemo() {
+    demo.on = false;
+    stopAll();
+    endDemo();
+  }
+
+  function endDemo() {
+    demo.on = false;
+    demo.lines = [];
+    const s = demo.saved;
+    if (!s) return;
+    demo.saved = null;
+    settings.familyName = s.familyName; settings.familyNumber = s.familyNumber; settings.demo = s.demoMode;
+    S.sampleIdx = s.sampleIdx; S.hintGiven = s.hintGiven; S.pendingShared = s.pending;
+    showPending(!!s.pending);
+    document.body.classList.remove('demo-on');
+    $('demoBtn').textContent = '▶ Demo';
+    applySettings();
+  }
+
   // ---------- Setup ----------
   function initSettingsDialog() {
     const dlg = $('settings');
     $('settingsBtn').addEventListener('click', () => {
+      if (demo.on) stopDemo();
       $('setLang').value = settings.lang;
       $('setFamName').value = settings.familyName;
       $('setFamNum').value = settings.familyNumber;
@@ -419,8 +528,9 @@
   async function init() {
     applySettings();
     initSettingsDialog();
-    $('mic').addEventListener('click', micPressed);
+    $('mic').addEventListener('click', () => (demo.on ? stopDemo() : micPressed()));
     $('help').addEventListener('click', helpPressed);
+    $('demoBtn').addEventListener('click', playDemo);
     $('closeHelp').addEventListener('click', () => { $('helpSheet').hidden = true; stopAll(); });
     $('callFamily').addEventListener('click', (e) => { if (!settings.familyNumber) { e.preventDefault(); speak(t().noFamily); } });
 
@@ -446,6 +556,6 @@
   }
 
   // For automated checks and the demo video.
-  window.PKB = { handle, checkSms, startCall, state: S, settings };
+  window.PKB = { handle, checkSms, startCall, playDemo, stopDemo, state: S, settings, demo };
   init();
 })();

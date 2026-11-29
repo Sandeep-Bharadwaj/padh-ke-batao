@@ -40,6 +40,13 @@ body {
 .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; }
 .brand { font-weight: 700; font-size: 1.1rem; color: var(--muted); }
 .ghost { background: none; border: 0; color: var(--muted); font-size: 1.6rem; padding: 8px; cursor: pointer; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.demo-btn {
+  background: none; color: var(--ink); border: 2px solid var(--muted); border-radius: 999px;
+  font: inherit; font-size: 0.95rem; font-weight: 700; padding: 6px 14px; cursor: pointer;
+}
+body.demo-on .demo-btn { border-color: #e8871e; color: #e8871e; }
+body.demo-on .heard { color: #e8871e; font-weight: 600; }
 
 .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; }
 .key { font-size: clamp(3.5rem, 18vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; min-height: 1em; }

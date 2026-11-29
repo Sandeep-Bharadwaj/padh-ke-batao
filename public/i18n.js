@@ -66,6 +66,10 @@
       noAmount: 'रकम साफ़ नहीं दिख रही।',
       noMic: 'इस ब्राउज़र में आवाज़ नहीं सुनी जा सकती। Chrome में खोलिए।',
       followHint: 'और कुछ? "फिर से बोलो", "बेटे को भेजो" या "बंद करो" बोलिए।',
+      demoIntro: 'यह एक छोटा डेमो है। ऐप इस्तेमाल करने वाले की बातें दूसरी आवाज़ में सुनाई देंगी।',
+      demoEnd: 'डेमो पूरा हुआ। खुद आज़माने के लिए नारंगी बटन दबाइए। लाल बटन से मदद के लिए फ़ोन होता है।',
+      demoFamily: 'रमेश',
+      demoWhatsApp: (n) => `असली फ़ोन पर अब व्हाट्सऐप खुलेगा, और ${n} के लिए यह संदेश तैयार होगा।`,
     },
     en: {
       speech: 'en-IN',
@@ -118,6 +122,10 @@
       noAmount: 'The amount is not clear.',
       noMic: 'This browser cannot listen. Please open it in Chrome.',
       followHint: 'Anything else? Say "repeat", "send to my son" or "stop".',
+      demoIntro: 'Here is a short demo. A second voice plays the person using the app.',
+      demoEnd: 'That is the demo. Press the orange button to try it yourself. The red button calls for help.',
+      demoFamily: 'Ramesh',
+      demoWhatsApp: (n) => `On a real phone, WhatsApp opens now with this message ready for ${n}.`,
     },
     ta: {
       speech: 'ta-IN',
@@ -170,6 +178,10 @@
       noAmount: 'தொகை தெளிவாக இல்லை.',
       noMic: 'இந்த பிரவுசரில் குரல் வேலை செய்யாது. Chrome-இல் திறக்கவும்.',
       followHint: 'வேறு ஏதாவது? "மறுபடி", "மகனுக்கு அனுப்பு" அல்லது "நிறுத்து" சொல்லுங்கள்.',
+      demoIntro: 'இது ஒரு சிறிய டெமோ. ஆப்பைப் பயன்படுத்துபவரின் பேச்சு இரண்டாவது குரலில் கேட்கும்.',
+      demoEnd: 'டெமோ முடிந்தது. நீங்களே முயற்சிக்க ஆரஞ்சு பட்டனை அழுத்துங்கள். சிவப்பு பட்டன் உதவிக்கு அழைக்கும்.',
+      demoFamily: 'ரமேஷ்',
+      demoWhatsApp: (n) => `உண்மையான போனில் இப்போது ${n}க்கான இந்தச் செய்தியுடன் வாட்ஸ்அப் திறக்கும்.`,
     },
     bn: {
       speech: 'bn-IN',
@@ -222,6 +234,10 @@
       noAmount: 'টাকার পরিমাণ পরিষ্কার নয়।',
       noMic: 'এই ব্রাউজারে কথা শোনা যায় না। Chrome-এ খুলুন।',
       followHint: 'আর কিছু? "আবার বলো", "ছেলেকে পাঠাও" বা "থামো" বলুন।',
+      demoIntro: 'এটা একটা ছোট ডেমো। অ্যাপ ব্যবহারকারীর কথা দ্বিতীয় একটি কণ্ঠে শোনা যাবে।',
+      demoEnd: 'ডেমো শেষ। নিজে চেষ্টা করতে কমলা বোতাম টিপুন। লাল বোতাম সাহায্যের জন্য ফোন করে।',
+      demoFamily: 'রমেশ',
+      demoWhatsApp: (n) => `আসল ফোনে এখন ${n}-এর জন্য এই বার্তা সহ হোয়াটসঅ্যাপ খুলবে।`,
     },
   };
 
@@ -234,11 +250,17 @@
     helpline: /(1930|helpline|help line|cyber|हेल्पलाइन|साइबर|உதவி எண்|ஹெல்ப்லைன்|হেল্পলাইন|সাইবার)/,
     family: /(beta|bete|beti|betey|son|daughter|family|ghar wal|parivar|बेटा|बेटे|बेटी|परिवार|घर वाल|மகன்|மகள்|குடும்ப|ছেলে|মেয়ে|পরিবার)/,
     send: /(bhejo|bhej do|send|share|भेजो|भेज दो|அனுப்பு|পাঠাও|পাঠান)/,
-    sms: /(sms|s m s|message|padho|padhiye|read|पढ़ो|पढो|पढ़िए|संदेश|மெசேஜ்|படி|செய்தி|পড়ো|পড়ুন|বার্তা)/,
+    sms: /(sms|s m s|message|padho|padhiye|read|एसएमएस|पढ़ो|पढो|पढ़िए|पढिए|संदेश|மெசேஜ்|படி|செய்தி|পড়ো|পড়ুন|বার্তা)/,
     next: /(agla|next|doosra|dusra|another|अगला|दूसरा|அடுத்த|পরের)/,
     amount: /(kitna|kitne|amount|how much|कितना|कितने|எவ்வளவு|কত)/,
     where: /(kahan|kaha bhar|where|कहाँ|कहां|எங்கே|কোথায়)/,
   };
+
+  // Speech engines write some letters with or without a nukta dot (फ़ोन or फोन, पढ़ो or पढो).
+  // Remove it from what was heard and from the command words, so both spellings match.
+  const stripNukta = (s) => String(s || '').normalize('NFD').replace(/[़়]/g, '').normalize('NFC');
+  const clean = (s) => stripNukta(s).toLowerCase();
+  for (const k of Object.keys(WORDS)) WORDS[k] = new RegExp(stripNukta(WORDS[k].source), WORDS[k].flags);
 
   function detectLang(text, fallback) {
     const t = String(text || '');
@@ -256,7 +278,7 @@
       ].join('|') + ')\\b', 'i');
       return hinglish.test(t) ? 'hi' : 'en';
     }
-    return fallback || 'hi';
+    return fallback || 'en';
   }
 
   function formatDate(date, lang) {
@@ -265,5 +287,5 @@
     return `${date.day} ${months[date.month - 1]}`;
   }
 
-  root.PKB_I18N = { T, WORDS, detectLang, formatDate, LANGS: Object.keys(T) };
+  root.PKB_I18N = { T, WORDS, detectLang, formatDate, clean, LANGS: Object.keys(T) };
 })(typeof self !== 'undefined' ? self : this);

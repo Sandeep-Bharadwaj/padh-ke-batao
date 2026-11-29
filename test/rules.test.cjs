@@ -83,6 +83,11 @@ test('call: an English "parcel with drugs, pay a fine" story is a scam', () => {
   assert.equal(R.analyzeCall('Someone called me and said my parcel has drugs, he asked me to pay a fine').risk, 'high');
 });
 
+test('a call told with nukta spellings (फ़ोन, गिरफ़्तार) is still understood', () => {
+  assert.ok(R.looksLikeCallStory('एक आदमी ने फ़ोन किया और कहा पैसे भेजो'));
+  assert.equal(R.analyzeCall('एक आदमी ने फ़ोन किया, बोला पुलिस से हूँ, पैसे भेजो वरना गिरफ़्तार होगे').risk, 'high');
+});
+
 test('call story detection', () => {
   assert.ok(R.looksLikeCallStory('ek aadmi ne phone kiya aur bola police se hoon'));
   assert.ok(!R.looksLikeCallStory('phir se bolo'));

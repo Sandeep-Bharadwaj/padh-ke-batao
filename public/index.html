@@ -1,20 +1,23 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Padh Ke Batao</title>
-  <meta name="description" content="Bolkar poochiye: yeh SMS ya phone call asli hai ya dhokha? Voice-first scam check for older people in India.">
+  <meta name="description" content="Voice-first scam check for older people in India: share an SMS or describe a phone call, and hear whether it is a scam. English, Hindi, Tamil and Bengali.">
   <meta name="theme-color" content="#1f2a44">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-state="idle">
   <header class="top">
-    <span class="brand" aria-hidden="true">पढ़ के बताओ</span>
-    <button id="settingsBtn" class="ghost" aria-label="Settings for family">⚙</button>
+    <span class="brand" aria-hidden="true">Padh Ke Batao</span>
+    <span class="top-actions">
+      <button id="demoBtn" class="demo-btn" aria-label="Play a short demo">▶ Demo</button>
+      <button id="settingsBtn" class="ghost" aria-label="Settings for family">⚙</button>
+    </span>
   </header>
 
   <main class="stage" aria-live="polite">
@@ -46,8 +49,8 @@
       <p class="muted">Set this up once for your parent. They only use the two big buttons.</p>
       <label>Language
         <select id="setLang">
-          <option value="hi">हिन्दी (Hindi)</option>
           <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
           <option value="ta">தமிழ் (Tamil, beta)</option>
           <option value="bn">বাংলা (Bengali, beta)</option>
         </select>
@@ -71,9 +74,9 @@
     </form>
   </dialog>
 
-  <script src="rules.js?v=5"></script>
-  <script src="i18n.js?v=5"></script>
-  <script src="samples.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="rules.js?v=6"></script>
+  <script src="i18n.js?v=6"></script>
+  <script src="samples.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
