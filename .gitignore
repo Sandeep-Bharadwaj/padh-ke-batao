@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.log
+.DS_Store
+
+# Personal submission notes and generated video files stay local.
+docs/submission-checklist.md
+video/out/
+video/work/

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Padh Ke Batao</title>
+  <meta name="description" content="Bolkar poochiye: yeh SMS ya phone call asli hai ya dhokha? Voice-first scam check for older people in India.">
+  <meta name="theme-color" content="#1f2a44">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body data-state="idle">
+  <header class="top">
+    <span class="brand" aria-hidden="true">पढ़ के बताओ</span>
+    <button id="settingsBtn" class="ghost" aria-label="Settings for family">⚙</button>
+  </header>
+
+  <main class="stage" aria-live="polite">
+    <div id="key" class="key" aria-label="Key number"></div>
+    <div id="keySub" class="key-sub"></div>
+    <div id="pending" class="pending" hidden aria-label="SMS ready">✉</div>
+    <p id="caption" class="caption"></p>
+    <p id="heard" class="heard"></p>
+  </main>
+
+  <nav class="controls">
+    <button id="mic" class="mic" aria-label="Talk">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+    </button>
+    <button id="help" class="help" aria-label="Call for help">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg>
+    </button>
+  </nav>
+
+  <div id="helpSheet" class="sheet" hidden>
+    <a id="call1930" class="big-call danger" href="tel:1930">1930</a>
+    <a id="callFamily" class="big-call" href="#">👪</a>
+    <button id="closeHelp" class="ghost close" aria-label="Close">✕</button>
+  </div>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings">
+      <h2>For the family</h2>
+      <p class="muted">Set this up once for your parent. They only use the two big buttons.</p>
+      <label>Language
+        <select id="setLang">
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="en">English</option>
+          <option value="ta">தமிழ் (Tamil, beta)</option>
+          <option value="bn">বাংলা (Bengali, beta)</option>
+        </select>
+      </label>
+      <label>Family member's name <input id="setFamName" autocomplete="off" placeholder="Ramesh"></label>
+      <label>Family member's phone <input id="setFamNum" inputmode="tel" autocomplete="off" placeholder="98XXXXXXXX"></label>
+      <label class="row"><input id="setCaptions" type="checkbox"> Show captions</label>
+      <label class="row"><input id="setDemo" type="checkbox"> Demo mode ("SMS padho" plays sample messages)</label>
+
+      <h3>Check a message by typing</h3>
+      <textarea id="pasteSms" rows="3" placeholder="Paste an SMS here"></textarea>
+      <button type="button" id="checkPaste">Check this SMS</button>
+      <input id="typeSay" placeholder="Or type what you would say, e.g. ek aadmi ne phone kiya…">
+      <button type="button" id="sendSay">Say it</button>
+
+      <h3>Samples</h3>
+      <div id="sampleList" class="samples"></div>
+
+      <p id="status" class="muted small"></p>
+      <button value="close" class="primary">Done</button>
+    </form>
+  </dialog>
+
+  <script src="rules.js?v=5"></script>
+  <script src="i18n.js?v=5"></script>
+  <script src="samples.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

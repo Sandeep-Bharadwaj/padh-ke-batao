@@ -1,0 +1,19 @@
+{
+  "name": "padh-ke-batao",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voice-first scam check for older people in India: say or share a suspicious SMS or phone call, hear what it is and whether it is a scam.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "start:env": "node --env-file=.env server.mjs",
+    "test": "node --test test/rules.test.cjs test/i18n.test.cjs test/server.test.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.6.7"
+  }
+}
