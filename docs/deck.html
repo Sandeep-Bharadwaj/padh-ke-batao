@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Padh Ke Batao: Round 2 pitch deck</title>
+<title>Padh Ke Batao: pitch deck</title>
 <style>
   @page { size: 1280px 720px; margin: 0; }
   * { box-sizing: border-box; }
@@ -13,7 +13,7 @@
   }
   html, body { margin: 0; padding: 0; }
   body {
-    font-family: "Segoe UI", "Nirmala UI", system-ui, -apple-system, Roboto, sans-serif;
+    font-family: "Segoe UI", "Nirmala UI", "Noto Sans", system-ui, -apple-system, Roboto, sans-serif;
     color: var(--ink); background: #d9d4c9;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
     counter-reset: slide;
@@ -26,7 +26,7 @@
   .slide:last-of-type { break-after: auto; page-break-after: auto; }
   @media screen { .slide { margin: 24px auto; box-shadow: 0 6px 30px rgba(0,0,0,.18); } }
   .slide::after {
-    content: "Padh Ke Batao  \00B7  Round 2 pitch  \00B7  " counter(slide);
+    content: "Padh Ke Batao  \00B7  India Runs on Voice, Everyday access  \00B7  " counter(slide);
     position: absolute; left: 64px; bottom: 22px; font-size: 13px; color: var(--muted);
   }
   .kicker { font-size: 14px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--orange); margin: 0 0 8px; }
@@ -42,6 +42,11 @@
   .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
   .card + .card { margin-top: 14px; }
+  .cols > .card + .card, .cols3 > .card + .card, .cols-6-4 > .card + .card { margin-top: 0; }
+  .compact .card { padding: 10px 16px; }
+  .compact .card + .card { margin-top: 10px; }
+  .compact .card h3 { margin-bottom: 3px; }
+  .compact .card p { font-size: 16.5px; margin: 0; }
   .soft { background: var(--soft); border: none; }
   .stat { font-size: 38px; font-weight: 800; color: var(--navy); line-height: 1.05; margin: 0 0 4px; }
   .stat-note { font-size: 16px; line-height: 1.35; margin: 0; }
@@ -52,37 +57,40 @@
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.32; }
   th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--soft); }
-  td.sym { font-weight: 800; white-space: nowrap; font-size: 15.5px; }
   .scam { color: var(--red); } .ok { color: var(--green); } .unk { color: var(--navy); }
+  td.v { font-weight: 600; }
   .pill { display: inline-block; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); margin: 0 8px 8px 0; }
   .num { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--orange); color: #fff; font-weight: 800; font-size: 14px; align-items: center; justify-content: center; margin-right: 8px; flex: none; }
-  .step { display: flex; align-items: flex-start; margin: 0 0 9px; font-size: 17px; line-height: 1.38; }
+  .step { display: flex; align-items: flex-start; margin: 0 0 8px; font-size: 16.5px; line-height: 1.36; }
   .q { font-style: italic; }
+  .chip { display: inline-block; font-size: 14.5px; font-weight: 700; color: var(--navy); background: #fff; border: 2px solid #e2dccd; border-radius: 999px; padding: 3px 11px; margin: 0 5px 6px 0; }
+  .chip.red { background: var(--red); border-color: var(--red); color: #fff; }
 
   /* Title and closing slides */
   .dark { background: var(--navy); color: #fff; }
   .dark h1, .dark h2, .dark h3 { color: #fff; }
   .dark::after { color: #9aa5bd; }
-  .title-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 40px; align-items: center; height: 100%; }
-  .dev { font-family: "Nirmala UI", "Segoe UI", sans-serif; font-size: 30px; color: #ffd29a; margin: 0 0 18px; }
-  .lead { font-size: 22px; line-height: 1.45; color: #e9edf5; margin: 0 0 22px; max-width: 700px; }
+  .title-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 40px; align-items: center; height: 100%; }
+  .dev { font-family: "Nirmala UI", "Noto Sans Devanagari", "Segoe UI", sans-serif; font-size: 30px; color: #ffd29a; margin: 0 0 18px; }
+  .lead { font-size: 21px; line-height: 1.45; color: #e9edf5; margin: 0 0 22px; max-width: 720px; }
 
-  /* Phone mock-up */
-  .phone { width: 300px; height: 560px; margin: 0 auto; background: #141c2f; border-radius: 36px; border: 8px solid #0d1322; padding: 22px 18px; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
-  .ph-top { display: flex; justify-content: space-between; color: #c8cfdd; font-family: "Nirmala UI", sans-serif; font-weight: 700; font-size: 15px; }
-  .ph-key { color: #e53935; font-size: 56px; font-weight: 900; text-align: center; margin: 70px 0 14px; }
-  .ph-cap { color: #fff; font-family: "Nirmala UI", sans-serif; font-size: 15px; line-height: 1.5; text-align: center; }
-  .ph-btns { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 22px; }
-  .ph-mic { width: 108px; height: 108px; border-radius: 50%; background: var(--orange); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 8px rgba(232,135,30,.18); }
-  .ph-help { width: 70px; height: 70px; border-radius: 50%; background: #c62828; display: flex; align-items: center; justify-content: center; }
-  .ph-mic svg { width: 46px; height: 46px; fill: #fff; } .ph-help svg { width: 30px; height: 30px; fill: #fff; }
+  /* Real app screenshots in a phone frame */
+  .shot { display: block; margin: 0 auto; border: 7px solid #141c2f; border-radius: 30px; overflow: hidden; background: var(--cream); box-shadow: 0 14px 34px rgba(31,42,68,.28); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .dark .shot { border-color: #0d1322; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+  .shots3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .shotcol { display: grid; grid-template-columns: 176px 1fr; gap: 14px; align-items: start; }
+  .shotcol .shot { width: 176px; border-width: 6px; border-radius: 24px; }
+  .shotcol h3 { font-size: 18px; margin-bottom: 6px; }
+  .shotcol p { font-size: 15px; line-height: 1.38; margin: 0 0 7px; }
+  .answers td { font-size: 13.5px; padding: 6px 9px; line-height: 1.3; }
 
   /* Architecture */
-  .flow { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; margin-bottom: 18px; }
+  .flow { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; margin-bottom: 16px; }
   .arrow { display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--orange); font-weight: 800; }
   .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
   .box h3 { margin-bottom: 6px; }
-  .box p { font-size: 15.5px; line-height: 1.38; margin: 0 0 5px; }
+  .box p { font-size: 15px; line-height: 1.36; margin: 0 0 5px; }
   .box.hl { border: 2px solid var(--orange); }
 
   /* Roadmap */
@@ -100,27 +108,20 @@
 <section class="slide dark">
   <div class="title-grid">
     <div>
-      <p class="kicker">India Runs on Voice hackathon (Wispr Flow × Scaler) · Track: Everyday access · Round 2</p>
+      <p class="kicker">India Runs on Voice hackathon (Wispr Flow × Scaler) · Track: Everyday access</p>
       <h1>Padh Ke Batao</h1>
       <p class="dev">पढ़ के बताओ · "Read it and tell me"</p>
-      <p class="lead">A voice-first scam check for older Indians. Share a confusing SMS or describe a phone call, out loud, in your own language. Hear what it is, what it asks you to do, and whether it is a scam. Then call 1930 or your family with one tap.</p>
+      <p class="lead">A voice-first SMS reader for older Indians. It reads any SMS out loud and answers three questions: what is it, what do I do, and is it safe? It reminds you before a bill or pension deadline, checks a phone call that worried you, and reaches the 1930 cyber helpline or your family in one tap.</p>
       <div>
-        <span class="pill">Two big buttons: talk, and call for help</span>
-        <span class="pill">English and Hindi, Tamil and Bengali in beta</span>
-        <span class="pill">Verdicts from fixed, tested rules</span>
+        <span class="pill">Two big tiles, two big buttons</span>
+        <span class="pill">English and Hindi; Tamil and Bengali in beta</span>
+        <span class="pill">Scam verdicts from fixed, tested rules</span>
+        <span class="pill">ElevenLabs voices, or the phone's own voice</span>
         <span class="pill">Runs with no API keys</span>
       </div>
     </div>
     <div>
-      <div class="phone" aria-label="App screen showing a scam warning">
-        <div class="ph-top"><span>पढ़ के बताओ</span><span>⚙</span></div>
-        <div class="ph-key">⚠ 1930</div>
-        <div class="ph-cap">सावधान। यह धोखा लग रहा है। लिंक मत खोलिए, कोई कोड या पैसे मत दीजिए।</div>
-        <div class="ph-btns">
-          <div class="ph-mic"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg></div>
-          <div class="ph-help"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg></div>
-        </div>
-      </div>
+      <div class="shot" style="width:262px"><img src="img/home.png" alt="Home screen: Namaste. I read your SMS out loud and tell you what to do. Tiles: Read my SMS, A call worried me. Coming up: Electricity bill, 1,840 rupees, 6 December, in 6 days. Orange Talk button, red Help · 1930 button."></div>
     </div>
   </div>
 </section>
@@ -128,15 +129,15 @@
 <!-- 2. Problem -->
 <section class="slide">
   <p class="kicker">The problem</p>
-  <h2>Older Indians get messages they cannot read, and calls they cannot judge</h2>
+  <h2>Older Indians get SMS they cannot read: bills with deadlines, pension notices, and scams that look the same</h2>
   <div class="cols-6-4">
     <div>
       <ul>
-        <li>Bank, electricity and government SMS arrive mostly in English, in small print, full of links, codes and deadlines.</li>
-        <li>Many older people cannot read them. So they ask whoever is nearby, and sometimes that is the caller.</li>
-        <li>Scammers build for exactly this: fake KYC links, "your power will be cut tonight, call this officer", lottery fees, and "digital arrest" video calls from fake police.</li>
-        <li>The help that exists is text-first: posters, English warnings, apps with forms. None of it is there in the moment, when the SMS arrives or the phone rings.</li>
-        <li>What older people already do is ask someone: "padh ke batao, yeh kya hai?" We make that someone always available, patient, and honest.</li>
+        <li>Bank, electricity, pension and hospital SMS arrive mostly in English, in small print, full of amounts, dates, links and codes.</li>
+        <li>Many older people cannot read them. A missed message has a cost: the power is cut, the pension stops because the life certificate was late, a doctor's appointment is lost.</li>
+        <li>Scammers copy the same look: fake KYC links, "your power will be cut tonight, call this officer", lottery fees, and "digital arrest" calls from fake police.</li>
+        <li>So they ask whoever is nearby, and sometimes that is the caller. The help that exists is text-first: posters, English warnings, apps with forms.</li>
+        <li>What older people already say is "padh ke batao, yeh kya hai?" We make that someone always available, patient, and honest.</li>
       </ul>
     </div>
     <div>
@@ -166,16 +167,16 @@
         <ul class="tight">
           <li>Lives in Indore. Reads a little Hindi, no English.</li>
           <li>Uses an Android phone that her son in Pune set up for her.</li>
-          <li>Gets bank, electricity and OTP messages every day and cannot tell the real ones from the fake ones.</li>
-          <li>A caller once told her the power would be cut tonight unless she paid on a mobile number.</li>
+          <li>Gets electricity bills, pension credits, OTPs and bank alerts every day, and cannot tell the real ones from the fake ones.</li>
+          <li>Once missed her life certificate deadline. Once a caller told her the power would be cut tonight unless she paid on a mobile number.</li>
         </ul>
       </div>
       <div class="card soft">
         <h3>The second user: the family member</h3>
         <ul class="tight">
           <li>Sets it up once: language, family name and phone number.</li>
-          <li>Gets a WhatsApp forward when a message looks wrong.</li>
-          <li>Does not need to be there for every SMS or every call.</li>
+          <li>Gets a WhatsApp forward when she asks, with where to report a scam.</li>
+          <li>Does not need to be there for every SMS, every bill or every call.</li>
         </ul>
       </div>
     </div>
@@ -184,10 +185,10 @@
         <h3>What she needs, in her words</h3>
         <ul class="tight">
           <li><span class="q">"Padh ke batao":</span> someone to read the message to her, in Hindi, slowly.</li>
-          <li>A plain answer: real, scam, or not sure. And why.</li>
+          <li>Three plain answers: what it is, what to do and by when, and whether it is real.</li>
+          <li>To be reminded the day before a bill or certificate is due.</li>
           <li>No typing, no menus, no English, no account.</li>
           <li>One tap to reach her son or the 1930 cyber helpline.</li>
-          <li>The amount and the date, said again whenever she asks.</li>
         </ul>
       </div>
       <div class="card soft">
@@ -204,75 +205,108 @@
 <!-- 4. Solution -->
 <section class="slide">
   <p class="kicker">The solution</p>
-  <h2>Two big buttons. Speak, listen, decide.</h2>
-  <div class="cols3">
-    <div class="card">
-      <h3>The screen</h3>
-      <div class="step"><span class="num">●</span><span>Orange button: talk to the app, any time. A tap while it is speaking interrupts it.</span></div>
-      <div class="step"><span class="num" style="background:#c62828">●</span><span>Red button: call for help, the 1930 cyber helpline or family.</span></div>
-      <div class="step"><span class="num" style="background:#1f2a44">!</span><span>The screen shows one big thing: <b>⚠ 1930</b>, <b>₹1,840</b>, <b>✓</b> or <b>?</b></span></div>
-      <div class="step"><span class="num" style="background:#5b6475">T</span><span>Captions show what it says, for people who hear poorly.</span></div>
+  <h2 style="margin-bottom:16px">Tap or speak. Hear three answers. Act in one tap.</h2>
+  <div class="shots3">
+    <div class="shotcol">
+      <div class="shot"><img src="img/home.png" alt="Home screen with two tiles, a Coming up reminder, and the Talk and Help buttons"></div>
+      <div>
+        <h3>Home</h3>
+        <p>Two big tiles: <b>Read my SMS</b> and <b>A call worried me</b>.</p>
+        <p><b>Coming up</b> lists reminders, for example "Electricity bill, ₹1,840, 6 December, in 6 days", with a button to hear it.</p>
+        <p>Orange <b>Talk</b> button to speak any time. Red <b>Help · 1930</b> button for the cyber helpline or family.</p>
+      </div>
     </div>
-    <div class="card">
-      <h3>Phase 1: an SMS</h3>
-      <div class="step"><span class="num">1</span><span>In the SMS app: Share, then Padh Ke Batao. (Or press ▶ Demo: the app shows itself.)</span></div>
-      <div class="step"><span class="num">2</span><span>Tap the orange button.</span></div>
-      <div class="step"><span class="num">3</span><span>It reads out what the message is, what it asks, and the verdict with the reason.</span></div>
-      <div class="step"><span class="num">4</span><span>If it is a scam: "Should I call 1930, the cyber helpline, or your family?"</span></div>
+    <div class="shotcol">
+      <div class="shot"><img src="img/bill.png" alt="Answer for an electricity bill: 1 What it is, 2 What to do with 1,840 rupees by 6 December, 3 Is it safe: Looks real"></div>
+      <div>
+        <h3>Every SMS, three cards</h3>
+        <p><b>1 What it is.</b> "A message in the name of the electricity board."</p>
+        <p><b>2 What to do.</b> Big amount and date: ₹1,840, by 6 December, in 6 days.</p>
+        <p><b>3 Is it safe?</b> ✓ Looks real, Looks like a scam, or Not sure.</p>
+        <p>Each card is read aloud and lights up while it is spoken. Captions show every line.</p>
+      </div>
     </div>
-    <div class="card">
-      <h3>Phase 2: a phone call</h3>
-      <div class="step"><span class="num">1</span><span>Tap and tell the story in your own words: <span class="q">"Ek aadmi ne phone kiya, bola CBI se hoon, parcel mein drugs hain..."</span></span></div>
-      <div class="step"><span class="num">2</span><span>Clear signs: "This is a scam. There is no such thing as a digital arrest. Hang up."</span></div>
-      <div class="step"><span class="num">3</span><span>Unclear: up to 3 yes/no questions. An OTP? Money? Police, bank or government?</span></div>
+    <div class="shotcol">
+      <div class="shot"><img src="img/scam.png" alt="Answer for a fake bank SMS: card 3 is red and says Looks like a scam; chips Call 1930 and Send to Ramesh"></div>
+      <div>
+        <h3>A scam turns card 3 red</h3>
+        <p>"Careful. This looks like a scam. Real bank websites in India now end in bank dot in. This link does not."</p>
+        <p>It never reads out the scammer's link or number, and never sets a reminder for it.</p>
+        <p>Then it asks: "Should I call 1930, the cyber helpline, or your family?"</p>
+      </div>
     </div>
   </div>
-  <div class="band"><b>Follow-ups by voice:</b> "repeat" (the amount is read digit by digit) · "how much" · "send it to my son" (WhatsApp forward) · "call 1930" (asks yes or no first) · "stop". The same in Hindi: "phir se bolo", "kitna paisa hai", "beta ko bhejo".</div>
 </section>
 
-<!-- 5. Why voice -->
+<!-- 5. How a conversation goes -->
+<section class="slide">
+  <p class="kicker">How it is used</p>
+  <h2 style="margin-bottom:16px">An SMS, a phone call, and the questions people really ask</h2>
+  <div style="display:grid; grid-template-columns: 1fr 210px 210px; gap: 24px; align-items:start">
+    <div>
+      <div class="card">
+        <h3>Read an SMS</h3>
+        <div class="step"><span class="num">1</span><span>In the SMS app: press and hold, Share, Padh Ke Batao. Or tap <b>Read my SMS</b>: "Read the SMS I copied", or pick an example.</span></div>
+        <div class="step"><span class="num">2</span><span>It reads the three cards aloud, slowly, in the language you speak.</span></div>
+        <div class="step"><span class="num">3</span><span>Say <span class="q">"remind me"</span> (or <span class="q">"yaad dilana"</span>): "Okay. I will remind you on 5 December." The reminder appears under Coming up and is said aloud the day before.</span></div>
+      </div>
+      <div class="card">
+        <h3>Check a phone call</h3>
+        <div class="step"><span class="num">1</span><span>Tap <b>A call worried me</b> and tell the story: <span class="q">"Ek aadmi ne phone kiya, bola CBI se hoon, parcel mein drugs hain..."</span></span></div>
+        <div class="step"><span class="num">2</span><span>Clear signs: "This is a scam. There is no such thing as a digital arrest. Hang up."</span></div>
+        <div class="step"><span class="num">3</span><span>Unclear: up to 3 yes/no questions. An OTP or code? Money? Police, bank or government?</span></div>
+      </div>
+    </div>
+    <div class="shot" style="width:210px; border-width:6px; border-radius:26px"><img src="img/messages.png" alt="Which message should I read? Read the SMS I copied, and example messages"></div>
+    <div class="shot" style="width:210px; border-width:6px; border-radius:26px"><img src="img/call.png" alt="Phone call check: Looks like a scam, it asks for an OTP, PIN or password"></div>
+  </div>
+  <div class="band" style="margin-top:14px"><b>You can ask</b> (tap a chip or say it): How much? · Remind me · Where do I pay? · Is it safe? · Send to Ramesh · Repeat (the amount digit by digit) · Call 1930 · Why is it a scam? · Stop. In Hindi too: "kitna paisa hai", "yaad dilana", "beta ko bhejo", "phir se bolo", "band karo".</div>
+</section>
+
+<!-- 6. Why voice -->
 <section class="slide">
   <p class="kicker">Why voice-first</p>
   <h2>Voice is the product, not a feature</h2>
   <div class="cols">
-    <div>
-      <div class="card"><h3>Cannot read?</h3><p>It reads the message out, then explains it in one plain sentence.</p></div>
+    <div class="compact">
+      <div class="card"><h3>Cannot read?</h3><p>It reads the message for you and says what it means in three short answers.</p></div>
       <div class="card"><h3>Cannot type?</h3><p>You speak, it listens. Describing a call is just telling the story.</p></div>
-      <div class="card"><h3>Weak eyesight or shaky hands?</h3><p>One big button, one big symbol on the screen, nothing else to find.</p></div>
-      <div class="card"><h3>Not sure what to say?</h3><p>It asks short yes/no questions instead of showing a form.</p></div>
+      <div class="card"><h3>Weak eyesight or shaky hands?</h3><p>Two big tiles, three big numbered cards, two big buttons, and captions for every line it says.</p></div>
+      <div class="card"><h3>Not sure what to say?</h3><p>It asks short yes/no questions, and shows the questions you can ask as big chips.</p></div>
     </div>
     <div>
       <ul>
         <li><b>Replies in the language you just spoke.</b> Devanagari, Tamil or Bengali script gets that language. Hinglish words like "padho", "kitna", "bhejo" get Hindi. Plain English gets English.</li>
         <li><b>Short sentences, spoken slowly</b> (speech rate 0.85), one idea per sentence. Amounts can be repeated digit by digit.</li>
+        <li><b>Natural voices when available.</b> With an ElevenLabs key on the server, every reply is spoken by an ElevenLabs voice. Without it, or if ElevenLabs fails, the phone's own voice speaks. No extra app, no account, no login.</li>
+        <li><b>Reminders are spoken, not written.</b> A due bill or certificate is said out loud the day before, the first time she opens the app.</li>
         <li><b>Nothing leaves the app without a spoken "haan".</b> A call or a WhatsApp forward is always confirmed first.</li>
-        <li><b>No setup for the older person.</b> It uses the phone's own speech engines in Chrome: no extra app, no account, no login.</li>
-        <li><b>Turn-taking is simple.</b> After a question it listens by itself for a few seconds. A tap while it talks interrupts it. If it hears nothing, it says so.</li>
+        <li><b>Simple turn-taking.</b> After a question it listens by itself for a few seconds. A tap while it talks interrupts it.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 6. Demo results -->
+<!-- 7. Demo results -->
 <section class="slide">
   <p class="kicker">What the prototype does today</p>
-  <h2>The core flow works end to end on realistic messages</h2>
-  <table>
-    <thead><tr><th style="width:36%">What came in</th><th style="width:11%">Screen</th><th>What it says (English is the default; Hindi when spoken to in Hindi)</th></tr></thead>
+  <h2 style="margin-bottom:14px">The three answers it gives, word for word</h2>
+  <table class="answers">
+    <thead><tr><th style="width:27%">What came in</th><th style="width:19%">1 · What it is</th><th style="width:27%">2 · What to do</th><th>3 · Is it safe?</th></tr></thead>
     <tbody>
-      <tr><td>SMS: "Your bank account will be BLOCKED today. Complete your KYC immediately: http://kyc-bank-update.in/verify"</td><td class="sym scam">⚠ 1930</td><td>"This is a message in the name of a bank. Careful. This looks like a scam. Do not open the link, and do not give any code or money. Real bank websites in India now end in bank dot in. This link does not. Should I call 1930, the cyber helpline, or your family?"</td></tr>
-      <tr><td>SMS: electricity bill of Rs. 1,840.00, due on 05-12-2026, pay at the office or the official app</td><td class="sym ok">₹1,840<br>5 Dec</td><td>"This is a message in the name of the electricity board. You need to pay 1,840 rupees by 5 December. This looks real. Still, ask your family before you pay anything."</td></tr>
-      <tr><td>SMS: "Your power will be disconnected tonight at 9:30 pm... contact our electricity officer 9876543210"</td><td class="sym scam">⚠ 1930</td><td>"Careful. This looks like a scam. Do not give any code or money. The electricity board never asks you to call a mobile number."</td></tr>
-      <tr><td>SMS: "482913 is your OTP for a payment of Rs 2,500... Do not share it with anyone."</td><td class="sym ok">₹2,500</td><td>"This is an OTP message. It has an OTP code. Never tell this code to anyone. Banks never ask for it."</td></tr>
-      <tr><td>SMS: "You have won Rs 25,00,000 in the lucky draw. Send a processing fee of Rs 5,000 to 9123456780@ybl"</td><td class="sym scam">⚠ 1930</td><td>"This is a prize or lottery message... This looks like a scam... It asks for money to release a prize."</td></tr>
-      <tr><td>Call, told in Hinglish: "bola CBI se hoon, parcel mein drugs mile hain, video call pe raho, kisi ko mat batana, paise bhejo warna digital arrest"</td><td class="sym scam">⚠ 1930</td><td>"This is a scam. There is no such thing as a digital arrest. Hang up. Do not give any money or code."</td></tr>
-      <tr><td>Call: "an unknown number called, I could not understand what he said"</td><td class="sym unk">?</td><td>Asks: "Did they ask for an OTP or any code?" "Did they ask you to send money?" "Did they say they are from the police, a bank or the government?" Three "no" answers: "I did not find strong scam signs. Still, do not share details with unknown callers."</td></tr>
+      <tr><td>SMS: electricity bill of Rs. 1,840.00, due 06-12-2026, pay at the office or the official app</td><td>A message in the name of the electricity board.</td><td>You need to pay 1,840 rupees by 6 December. <i>(Offers a reminder.)</i></td><td class="v ok">✓ This looks real. Still, ask your family before you pay anything.</td></tr>
+      <tr><td>SMS: "please submit your Life Certificate by 12-12-2026 ... or through Jeevan Pramaan"</td><td>A message about your pension.</td><td>Give your life certificate by 12 December, at your bank or with Jeevan Pramaan, so your pension does not stop.</td><td class="v ok">✓ This looks real. Still, never share an OTP or PIN with anyone.</td></tr>
+      <tr><td>SMS: "Rs 18,500 pension credited to your A/c XX4321"</td><td>A message about your pension.</td><td>18,500 rupees came into your account. You do not need to do anything.</td><td class="v ok">✓ This looks real. Still, never share an OTP or PIN with anyone.</td></tr>
+      <tr><td>SMS: "your net banking is blocked. Update your PAN now: http://yourbank-netbanking-update.in/login"</td><td>A message in the name of a bank.</td><td>Do not open the link, do not reply, and do not give any code or money.</td><td class="v scam">⚠ Careful. This looks like a scam. Real bank websites in India now end in bank dot in. This link does not.</td></tr>
+      <tr><td>SMS: "power will be disconnected tonight at 9:30 pm ... contact our electricity officer 9876543210"</td><td>A message in the name of the electricity board.</td><td>Do not reply, and do not give any code or money.</td><td class="v scam">⚠ Careful. This looks like a scam. The electricity board never asks you to call a mobile number.</td></tr>
+      <tr><td>Call, told in Hinglish: "bola CBI se hoon, parcel mein drugs mile hain ... paise bhejo warna digital arrest"</td><td>A phone call from someone you do not know.</td><td>Hang up. Do not give any money or code.</td><td class="v scam">⚠ This is a scam. There is no such thing as a digital arrest.</td></tr>
+      <tr><td>Call: "an unknown number called, I could not understand what he said"</td><td>A phone call from someone you do not know.</td><td>First asks: an OTP or code? Money? Police, bank or government? After three "no": do not share any code or bank details on a call.</td><td class="v unk">I did not find strong scam signs. Still, do not share details with unknown callers.</td></tr>
     </tbody>
   </table>
-  <p class="small" style="margin-top:8px">Sample messages, numbers and sender names are made up. A Hindi-language bill SMS (₹960, due 10/12/2026) is also checked correctly.</p>
+  <p class="small" style="margin-top:8px">Text produced by the app's rules for its sample messages (dates are counted from today). Sample messages, numbers and sender names are made up. The tests check the verdict for all 18 sample SMS (including a Hindi bill) and 5 sample calls, in every language.</p>
 </section>
 
-<!-- 7. Architecture -->
+<!-- 8. Architecture -->
 <section class="slide">
   <p class="kicker">How it works</p>
   <h2>Simple parts that each do one job, and each can be replaced</h2>
@@ -281,59 +315,62 @@
       <h3>1. Hear</h3>
       <p><b>Speech recognition</b> in Chrome (Web Speech API): hi-IN, en-IN, ta-IN, bn-IN.</p>
       <p><b>Share target:</b> the installed app appears in the phone's Share menu, so an SMS arrives with no typing.</p>
-      <p>Fallback: paste or type, for the family.</p>
+      <p><b>Or tap:</b> the two tiles, "Read the SMS I copied", sample messages, and the chips.</p>
     </div>
     <div class="arrow">→</div>
     <div class="box hl">
       <h3>2. Decide</h3>
-      <p><b>Fixed rules engine</b> (one file, runs on the phone): finds the amount, date, mobile number, UPI ID and each link's real web address.</p>
-      <p>16 SMS signals, for example a PIN or QR scan to receive money, a bank link not on .bank.in, a TRAI threat to cut the number, a parcel address link, a task job, a fee before a loan.</p>
-      <p>8 call signals, for example a family member in trouble, digital arrest, a request for a code, authority plus money.</p>
+      <p><b>rules.js</b> (runs on the phone): the kind of message, the event, amount, date, mobile number, UPI ID and each link's real web address. 16 SMS and 8 call scam signals.</p>
+      <p><b>answer.js</b> turns that into the three parts, the big amount and date on card 2, and whether a reminder makes sense.</p>
     </div>
     <div class="arrow">→</div>
     <div class="box">
       <h3>3. Speak and act</h3>
-      <p><b>Speech output</b> with the phone's own voices (speechSynthesis), sentence by sentence.</p>
-      <p>One big symbol on screen, with captions.</p>
-      <p><b>tel:</b> links to 1930 or family after a spoken yes. <b>wa.me</b> link to forward the SMS to family on WhatsApp.</p>
+      <p><b>Speech output</b> sentence by sentence, each card lit while it is read: ElevenLabs through our server when a key is set, otherwise the phone's own voice.</p>
+      <p><b>Reminders</b> are kept on the phone and said aloud the day before.</p>
+      <p><b>tel:</b> 1930 or family after a spoken yes. <b>wa.me</b> forward to family.</p>
     </div>
   </div>
-  <div class="cols">
+  <div class="cols3" style="gap:16px">
     <div class="card soft">
-      <h3>Optional AI summary (off by default)</h3>
-      <p style="font-size:16px">If <b>ANTHROPIC_API_KEY</b> is set on the server, Claude writes a one-line, plain-language summary in the user's language, in a strict JSON format. It can only make the verdict more careful: it can turn "looks real" into "not sure", never the other way. With no key, the app says "key not set" in settings and uses the rules alone.</p>
+      <h3>Optional: ElevenLabs voices</h3>
+      <p style="font-size:15px">With <b>ELEVENLABS_API_KEY</b> on the server, POST /api/speak turns one sentence into audio, only for phones with the family's access code. The key never reaches the phone. Repeated sentences are cached; a daily character limit caps the bill. No key: "key not set", and the phone voice speaks.</p>
+    </div>
+    <div class="card soft">
+      <h3>Optional: AI summary</h3>
+      <p style="font-size:15px">With <b>ANTHROPIC_API_KEY</b>, the access code, and the family's tick in settings, Claude writes card 1 as one plain line, in a strict JSON format. It can only make the verdict more careful, never less. No key: "key not set", and the rules alone answer.</p>
     </div>
     <div class="card soft">
       <h3>Server and checks</h3>
-      <p style="font-size:16px">A small Node 22 server with no build step and no database. <b>docker compose up</b> starts it with no keys. 45 automated tests cover every sample verdict, the scam rules, real messages that must not raise alarms, languages, the share link and the no-key start. GitHub Actions runs them and a real docker compose up with no keys on every push.</p>
+      <p style="font-size:15px">Node 22, no build step, no database. <b>docker compose up</b> starts it on port 3000 with no keys. 65 automated tests; GitHub Actions runs them and a real docker compose up with no keys on every push.</p>
     </div>
   </div>
 </section>
 
-<!-- 8. Safety -->
+<!-- 9. Safety -->
 <section class="slide">
   <p class="kicker">Safety by design</p>
   <h2>Rules we do not bend, because a wrong "looks real" can cost a pension</h2>
   <div class="cols">
     <ol class="tight">
       <li><b>The verdict comes from fixed rules we can test,</b> not from a model. The AI can add a warning, never remove one.</li>
-      <li><b>It never says "safe".</b> The most it says is "this looks real; still, ask your family before you pay anything", and only for known patterns (bills, bank alerts, OTPs) with no link, mobile number or UPI ID in them.</li>
-      <li><b>For a scam, it never reads out the scammer's instructions:</b> no link, no number to call, nothing to pay.</li>
+      <li><b>It never says "safe".</b> The most it says is "this looks real; still, ask your family before you pay anything", and only for known patterns (bills, pension and bank alerts, OTPs, appointments) with no link, mobile number or UPI ID in them.</li>
+      <li><b>For a scam, it never reads out the scammer's instructions:</b> no link, no number to call, nothing to pay. It does not set a reminder for one either.</li>
       <li><b>When unsure, it says so:</b> "I'm not sure. Please show this to someone you trust."</li>
-      <li><b>Calls need a spoken yes; WhatsApp forwards happen only when asked for.</b> The red 1930 button is always one tap away.</li>
+      <li><b>Calls need a spoken yes; WhatsApp forwards happen only when asked for.</b> The red Help · 1930 button reaches the helpline in one tap.</li>
     </ol>
     <ol class="tight" start="6">
-      <li><b>Privacy:</b> the rules run on the phone. With AI on, only the message text is sent, through our server, to the AI provider for that one request. Our server stores nothing, and its logs keep only the error type. The family name and number stay on the phone.</li>
+      <li><b>Privacy:</b> the rules run on the phone. Reminders keep only the kind of message, the amount and the dates, never the SMS text, and stay on the phone with the family name and number.</li>
+      <li><b>What leaves the phone, only when the owner set a key and the family typed the access code:</b> ElevenLabs gets only the sentence being spoken, never the SMS. The SMS goes to Anthropic only if the family ticks "AI summary" in settings, which says so; it is off by default. Our server stores nothing and logs only the error type.</li>
       <li><b>Message text is treated as data, never as instructions,</b> so an SMS written to fool the AI cannot change what the app does.</li>
-      <li><b>Abuse limits:</b> 20 AI requests per minute per address, 8 KB per request, and the key never leaves the server.</li>
-      <li><b>The microphone listens only for a few seconds at a time:</b> after the orange button is pressed, or right after the app asks a question. The camera is switched off by policy.</li>
+      <li><b>Abuse limits:</b> the paid calls answer only phones with the access code (APP_ACCESS_CODE), so a public link cannot spend the keys. Per address, 20 AI requests and 40 spoken sentences a minute; 8 KB per request; daily limits on AI summaries and ElevenLabs characters. Keys never leave the server.</li>
     </ol>
   </div>
 </section>
 
-<!-- 9. Market -->
+<!-- 10. Market -->
 <section class="slide">
-  <p class="kicker">Addressable market</p>
+  <p class="kicker">Who it is for, and how many</p>
   <h2>Hundreds of millions of people who need this, and organisations that lose money when they do not have it</h2>
   <div class="cols">
     <div>
@@ -343,6 +380,7 @@
           <li><b>149 million</b> Indians aged 60+ today, <b>347 million</b> by 2050 (UNFPA, India Ageing Report 2023).</li>
           <li><b>First reachable group:</b> older people with an Android phone a family member manages. No reliable count exists. If 1 in 4 fits, that is about 37 million people; the pilot will measure the real share.</li>
           <li><b>Next:</b> anyone who cannot read the language their SMS arrives in. In Census 2011, about 1 in 4 Indians aged 7+ could not read (literacy 74%). Also migrant workers getting SMS outside their own language.</li>
+          <li><b>Second user in every home:</b> the son or daughter who sets it up and gets the forwards.</li>
         </ul>
       </div>
     </div>
@@ -364,25 +402,25 @@
   </div>
 </section>
 
-<!-- 10. Dependencies 1 -->
+<!-- 11. Dependencies 1 -->
 <section class="slide">
-  <p class="kicker">Third-party dependencies (1 of 2)</p>
-  <h2>What we rely on today, what it costs, and what happens if it fails</h2>
+  <p class="kicker">What it depends on (1 of 2)</p>
+  <h2>The voice tools and AI we use, what they cost, and what happens if they get costly or stop</h2>
   <table>
-    <thead><tr><th style="width:17%">Dependency</th><th style="width:17%">Used for</th><th style="width:16%">Cost today</th><th style="width:27%">Availability and other risks</th><th>Our fallback</th></tr></thead>
+    <thead><tr><th style="width:17%">Dependency</th><th style="width:16%">Used for</th><th style="width:17%">Cost today</th><th style="width:25%">Availability and other risks</th><th>If it gets costly or stops</th></tr></thead>
     <tbody>
-      <tr><td><b>Web Speech API</b> (speech recognition built into Chrome)</td><td>Listening in Hindi, English, Tamil, Bengali</td><td>Free</td><td>Chrome and Android only. Needs internet. Audio is processed by Google. No service guarantee. Accuracy for older voices and dialects not yet measured.</td><td>Paste and type options today. Next: an Indian-language speech service (for example Bhashini or open AI4Bharat models), cost to be confirmed.</td></tr>
-      <tr><td><b>speechSynthesis</b> (the phone's own text-to-speech)</td><td>Speaking every reply</td><td>Free, on the phone</td><td>Voice quality and languages differ by phone. Some phones have no Tamil or Bengali voice.</td><td>Captions are always on. Later: server-side speech for missing languages.</td></tr>
-      <tr><td><b>Claude API</b> (Anthropic), optional</td><td>One-line plain-language summary</td><td>Pay per use (next slide). Zero when no key is set.</td><td>Needs internet and a paid key. Possible outages or refusals. Message text leaves the phone when it is on.</td><td>The app works fully without it: rules only. Any error falls back to rules. The model can be changed with one setting.</td></tr>
-      <tr><td><b>Web Share Target</b> (installable web app)</td><td>Receiving an SMS from the Share menu</td><td>Free</td><td>Works in Chrome on Android after install. Not on iPhone.</td><td>Paste box in settings. Phase 3: a native Android app.</td></tr>
-      <tr><td><b>Hosting</b> (Docker, Node 22)</td><td>Serving the app and the AI call</td><td>Estimate: under ₹1,000 a month at pilot scale</td><td>Microphone needs HTTPS on a public address.</td><td>Any container host or small server; no database to move.</td></tr>
+      <tr><td><b>Web Speech API</b> (speech recognition built into Chrome)</td><td>Listening in Hindi, English, Tamil, Bengali</td><td>Free</td><td>Chrome and Android only. Needs internet. Audio is processed by Google. No service guarantee. Accuracy for older voices and dialects not yet measured.</td><td>Tiles, chips, sample list and "Read the SMS I copied" work without the microphone. Next: an Indian-language speech service (for example Bhashini or open AI4Bharat models).</td></tr>
+      <tr><td><b>ElevenLabs</b> text to speech, optional (ELEVENLABS_API_KEY)</td><td>Speaking every reply in a natural voice, for phones with the access code. The key stays on the server.</td><td>Pay per character. ₹0 when no key is set.</td><td>Can be down, slow or get costly. Each spoken sentence is sent to ElevenLabs (never the SMS).</td><td>Any failure, a missing key, or the daily character limit: the phone's own voice speaks that line. Cache of repeated sentences keeps cost low. Captions stay on. Verdicts never use it.</td></tr>
+      <tr><td><b>Phone's speech voice</b> (speechSynthesis)</td><td>Speaking replies when ElevenLabs is off</td><td>Free</td><td>Voices differ by phone; some have no Tamil or Bengali voice.</td><td>Captions show every line. Family can choose the language in settings.</td></tr>
+      <tr><td><b>Claude API</b> (Anthropic), optional</td><td>One-line plain-language summary</td><td>Pay per use (next slide). ₹0 when no key is set.</td><td>Needs internet and a paid key. Possible outages or refusals. The SMS leaves the phone only if the family ticks it on.</td><td>The app works fully without it: rules only. Any error falls back to rules. The model is one setting.</td></tr>
+      <tr><td><b>Hosting</b> (Docker and Node 22, or Vercel)</td><td>Serving the app and the two optional calls</td><td>Estimate: under ₹1,000 a month at pilot scale</td><td>Microphone needs HTTPS on a public address.</td><td>Any container host or small server; no database to move.</td></tr>
     </tbody>
   </table>
 </section>
 
-<!-- 11. Dependencies 2 + cost per check -->
+<!-- 12. Dependencies 2 + cost per check -->
 <section class="slide">
-  <p class="kicker">Third-party dependencies (2 of 2) and cost per check</p>
+  <p class="kicker">What it depends on (2 of 2) and cost per check</p>
   <h2>Help channels we call, risks for later phases, and the running cost</h2>
   <div class="cols-6-4">
     <div>
@@ -391,7 +429,8 @@
         <tbody>
           <tr><td><b>1930 helpline</b> via tel: links</td><td>We only dial it; there is no integration. Wait times are outside our control.</td><td>Family call is always the second option.</td></tr>
           <tr><td><b>WhatsApp</b> via wa.me links</td><td>WhatsApp must be installed. The link format could change.</td><td>Fall back to a normal call or SMS share.</td></tr>
-          <tr><td><b>Android auto SMS reader</b> (Phase 3)</td><td>Google Play restricts the SMS read permissions to default SMS apps and approved uses.</td><td>Apply for the policy exception, or read from notifications instead, with clear consent.</td></tr>
+          <tr><td><b>Web Share Target</b> (installed web app)</td><td>Works in Chrome on Android after install. Not on iPhone.</td><td>"Read the SMS I copied" and the paste box. Phase 3: a native Android app.</td></tr>
+          <tr><td><b>Android auto SMS reader</b> (Phase 3)</td><td>Google Play restricts SMS read permissions to default SMS apps and approved uses.</td><td>Apply for the policy exception, or read from notifications instead, with clear consent.</td></tr>
           <tr><td><b>Indian-language speech service</b> (later)</td><td>Pricing, data location and uptime vary by provider.</td><td>Keep the speech layer swappable; test with older voices before choosing.</td></tr>
         </tbody>
       </table>
@@ -400,34 +439,33 @@
       <div class="card">
         <h3>Cost per check (estimates)</h3>
         <ul class="tight">
-          <li><b>Rules only:</b> ₹0. Runs on the phone.</li>
-          <li><b>With Claude Opus 5.5</b> ($4 / $20 per million input / output tokens): about 1 to 2 US cents, roughly ₹1 to ₹2 per check.</li>
-          <li><b>With Claude Haiku 5.5</b> ($0.10 / $0.50 per million): about 2 to 5 paise per check.</li>
-          <li><b>Speech:</b> free in Chrome today; a paid speech service would add to this.</li>
+          <li><b>Rules and phone voice:</b> ₹0. Runs on the phone.</li>
+          <li><b>ElevenLabs voice:</b> an answer is about 300 characters. At roughly $0.15 to $0.30 per 1,000 characters on paid plans, a fully new answer is about ₹4 to ₹8. Fixed sentences repeat and are cached, so most checks cost less. The daily limit (40,000 characters by default) caps the bill.</li>
+          <li><b>Claude Haiku 5.5</b> ($0.10 / $0.50 per million input / output tokens): about 2 to 5 paise per check. <b>Claude Opus 5.5</b> ($4 / $20): about ₹1 to ₹2.</li>
         </ul>
-        <p class="src">Assumes about 700 input tokens and 300 to 1,000 output tokens per check. Not yet measured on real traffic.</p>
+        <p class="src">AI summaries are capped at 500 a day by default. Assumes about 700 input and 300 to 1,000 output tokens per AI check. Prices are list-price estimates to confirm before launch; not yet measured on real traffic.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 12. Go-to-market -->
+<!-- 13. Launch plan -->
 <section class="slide">
-  <p class="kicker">Go-to-market</p>
-  <h2>We sell to the family and to the institutions around older people, never to the older person</h2>
+  <p class="kicker">Launch plan</p>
+  <h2>How we reach our first users and grow: through families and the places older people already go</h2>
   <div class="cols3">
     <div class="card">
-      <h3>Months 0 to 3: pilot</h3>
+      <h3>Months 0 to 3: first 200 users</h3>
       <ul class="tight">
         <li>200 older people in two Hindi-speaking cities, through senior citizen associations, resident welfare associations and pensioner groups.</li>
-        <li>A family member sets it up in about 2 minutes.</li>
+        <li>A family member sets it up in about 2 minutes: open the link, Install app, choose the language, add the family number.</li>
         <li>Weekly check-in calls; consented, anonymised samples of real SMS to improve the rules.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Months 3 to 12: partners</h3>
       <ul class="tight">
-        <li>Places older people already go: bank branches on pension day, post offices, temples and community halls, NGOs for elders.</li>
+        <li>Places older people already go: bank branches on pension day, post offices during life certificate season (November), temples and community halls, NGOs for elders.</li>
         <li>State police cyber awareness drives: demo the app, install it on the spot.</li>
         <li>Short Hindi videos for families on WhatsApp and YouTube: "Set this up on Maa's phone."</li>
       </ul>
@@ -435,7 +473,7 @@
     <div class="card">
       <h3>Year 2: embed and scale</h3>
       <ul class="tight">
-        <li>Banks, payment apps and telecoms embed or co-brand the checker; paid licence or per-check pricing.</li>
+        <li>Banks, payment apps and telecoms embed or co-brand the reader; paid licence or per-check pricing covers the voice and AI costs.</li>
         <li>More languages: Marathi, Telugu, Kannada, Gujarati, Odia, Malayalam, Punjabi.</li>
         <li>CSR and government grants fund outreach in low-income areas.</li>
       </ul>
@@ -444,7 +482,7 @@
   <div class="band"><b>Pricing promise:</b> free for older people and families, always. No ads, no selling data. The rules stay open source so banks and police can check them.</div>
 </section>
 
-<!-- 13. Pilot metrics -->
+<!-- 14. Pilot metrics -->
 <section class="slide">
   <p class="kicker">How we will know it works</p>
   <h2>Pilot: 200 older people, 3 months, Hindi first</h2>
@@ -453,11 +491,12 @@
       <table>
         <thead><tr><th style="width:62%">Measure</th><th>Target</th></tr></thead>
         <tbody>
-          <tr><td>Scam messages caught (shown as ⚠ or ?)</td><td><b>90% or more</b></td></tr>
-          <tr><td>Real messages wrongly flagged as scams</td><td><b>2% or less</b></td></tr>
+          <tr><td>Scam messages caught ("Looks like a scam" or "Not sure")</td><td><b>90% or more</b></td></tr>
+          <tr><td>Real messages wrongly called a scam</td><td><b>2% or less</b></td></tr>
           <tr><td>Money lost on a message the app said "looks real"</td><td><b>zero</b></td></tr>
           <tr><td>Scam warnings that end in a call to family or 1930</td><td><b>60% or more</b></td></tr>
-          <tr><td>Time from receiving an SMS to hearing the verdict</td><td><b>under 2 minutes</b></td></tr>
+          <tr><td>Reminded bills and certificates done before the due date</td><td><b>80% or more</b></td></tr>
+          <tr><td>Time from receiving an SMS to hearing the answer</td><td><b>under 2 minutes</b></td></tr>
           <tr><td>Users who use it at least once a week</td><td><b>50% or more</b></td></tr>
         </tbody>
       </table>
@@ -473,27 +512,30 @@
           <li>Speech errors with older voices and accents.</li>
           <li>New scam scripts that the rules do not know yet.</li>
           <li>Phones without a good Hindi voice or Chrome.</li>
+          <li>Voice costs if usage grows faster than partner funding.</li>
         </ul>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 14. Built today -->
+<!-- 15. Built today -->
 <section class="slide">
-  <p class="kicker">Round 2 prototype</p>
+  <p class="kicker">Built during the hackathon</p>
   <h2>What is built and working today, and what is not yet</h2>
   <div class="cols">
     <div class="card">
       <h3>Working end to end</h3>
       <ul class="tight">
-        <li>Share or paste an SMS, tap once, hear what it is, what it asks and the verdict with a reason.</li>
-        <li>Tell the story of a phone call, answer up to 3 yes/no questions, hear the verdict.</li>
-        <li>Voice follow-ups: repeat, amount, where to pay, send to family, call 1930, stop.</li>
-        <li>Calls to 1930 or family with a spoken yes first; WhatsApp forward to family, with where to report a scam.</li>
-        <li>English (default) and Hindi complete; replies follow the language of each sentence. 20 scam signals from RBI, NPCI and DoT advisories.</li>
-        <li>Family settings, sample messages, and a ▶ Demo button that plays a full conversation.</li>
-        <li>Starts with <b>docker compose up</b> and no keys; 45 automated tests pass in CI.</li>
+        <li>Home with <b>Read my SMS</b> and <b>A call worried me</b> tiles, and <b>Coming up</b> reminders.</li>
+        <li>Share, copy or pick an SMS; hear three numbered cards, each lit while it is read; a <b>You can ask</b> row of chips.</li>
+        <li>"Remind me": the due date is kept on the phone and said aloud the day before.</li>
+        <li>Phone call check with up to 3 yes/no questions.</li>
+        <li>Calls to 1930 or family after a spoken yes; WhatsApp forward with where to report a scam.</li>
+        <li>English (default) and Hindi complete; 20 scam signals from RBI, NPCI and DoT advisories.</li>
+        <li>ElevenLabs voices when a key is set, with cache and daily limit; the phone's voice otherwise.</li>
+        <li><b>▶ Demo</b> plays a full conversation, offered on first visit.</li>
+        <li><b>docker compose up</b> with no keys; 65 tests in CI; also runs on Vercel.</li>
       </ul>
     </div>
     <div class="card soft">
@@ -502,35 +544,36 @@
         <li>Tamil and Bengali lines are machine-written and need review by native speakers (marked beta).</li>
         <li>Speech accuracy with older voices and dialects has not been measured yet.</li>
         <li>The rules are tuned on sample messages, not yet on a large set of real, labelled SMS.</li>
-        <li>The SMS must be shared to the app; reading new SMS automatically needs the Phase 3 Android app.</li>
+        <li>A web app cannot ring an alarm: a reminder is said when the app is next opened. Real alarms need the Phase 3 Android app.</li>
+        <li>The SMS must be shared or copied; reading new SMS automatically needs the Android app.</li>
         <li>Works best in Chrome on Android; iPhone cannot receive shared SMS in a web app.</li>
-        <li>The optional AI summary has not been load-tested.</li>
+        <li>ElevenLabs and the AI summary have not been load-tested.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 15. Roadmap -->
+<!-- 16. Roadmap -->
 <section class="slide">
   <p class="kicker">Roadmap</p>
   <h2>From "share an SMS" to a helper that is already listening for trouble</h2>
   <div class="road">
-    <div class="phase done"><p class="st">Built</p><h3>Phase 1: SMS</h3><p>Share or paste an SMS and hear what it is, what it asks, and whether it is a scam.</p><p>English and Hindi; Tamil and Bengali beta.</p></div>
-    <div class="phase done"><p class="st">Built (prototype)</p><h3>Phase 2: calls</h3><p>Describe a call in your own words; yes/no questions; digital arrest and fake police scripts caught.</p></div>
-    <div class="phase"><p class="st">Next</p><h3>Phase 3: Android auto reader</h3><p>Reads each new SMS aloud as it arrives, with permission. Checks the sender: real bank SMS come from registered sender IDs, many scams from 10-digit numbers.</p></div>
-    <div class="phase"><p class="st">Later</p><h3>Phase 4: after-call check</h3><p>When an unknown call ends, the app asks "Was that call okay?" Family alerts to more than one relative. Offline speech.</p></div>
+    <div class="phase done"><p class="st">Built</p><h3>Phase 1: SMS reader</h3><p>Share, copy or pick an SMS. Three answers: what it is, what to do, is it safe. Reminders for due dates.</p><p>English and Hindi; Tamil and Bengali beta.</p></div>
+    <div class="phase done"><p class="st">Built (prototype)</p><h3>Phase 2: calls</h3><p>Describe a call in your own words; yes/no questions; digital arrest, fake family emergency and fake TRAI scripts caught.</p></div>
+    <div class="phase"><p class="st">Next</p><h3>Phase 3: Android app</h3><p>Reads each new SMS aloud as it arrives, with permission. Rings for reminders. Checks the sender: real bank SMS come from registered sender IDs, many scams from 10-digit numbers.</p></div>
+    <div class="phase"><p class="st">Later</p><h3>Phase 4: after-call check</h3><p>When an unknown call ends, the app asks "Was that call okay?" Updates to more than one relative. Offline speech.</p></div>
     <div class="phase"><p class="st">Later</p><h3>Phase 5: report and learn</h3><p>Help file a complaint on 1930 or cybercrime.gov.in with the details ready, with consent. New scam patterns become rules and tests.</p></div>
   </div>
-  <div class="band" style="margin-top:22px"><b>More languages</b> in priority order by users reached: Marathi, Telugu, Kannada, Gujarati, Odia, Malayalam, Punjabi. Each one needs native-speaker review and testing with older voices before release.</div>
+  <div class="band" style="margin-top:22px"><b>More languages</b> in priority order by users reached: Marathi, Telugu, Kannada, Gujarati, Odia, Malayalam, Punjabi. Each one needs native-speaker review, a good voice (ElevenLabs or the phone's), and testing with older voices before release.</div>
 </section>
 
-<!-- 16. Close -->
+<!-- 17. Close -->
 <section class="slide dark">
   <div style="display:flex; flex-direction:column; justify-content:center; height:100%; max-width:1000px">
     <p class="kicker">Padh Ke Batao</p>
     <h2 style="font-size:46px; max-width:1050px">So that no one has to ask a stranger what their own SMS says.</h2>
-    <p class="lead" style="max-width:1000px">Older Indians already solve this problem by asking someone to read the message for them. Padh Ke Batao makes that someone always there, patient, honest about doubt, and one tap away from the 1930 helpline and family.</p>
-    <p class="lead" style="max-width:1000px; font-size:19px; color:#c8cfdd">Built for the India Runs on Voice hackathon, Everyday access track. Voice in, voice out, in the user's own language. The scam verdict comes from fixed, tested rules; AI is optional and can only add caution.</p>
+    <p class="lead" style="max-width:1000px">Older Indians already solve this by asking someone to read the message for them. Padh Ke Batao makes that someone always there: it reads every SMS aloud, says what to do and by when, reminds them before it is due, is honest about doubt, and is one tap away from the 1930 helpline and family.</p>
+    <p class="lead" style="max-width:1000px; font-size:19px; color:#c8cfdd">Built for the India Runs on Voice hackathon, Everyday access track. Voice in, voice out, in the user's own language. Verdicts come from fixed, tested rules; AI and ElevenLabs are optional and the app runs without them.</p>
   </div>
 </section>
 

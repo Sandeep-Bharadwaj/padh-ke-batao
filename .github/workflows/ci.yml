@@ -38,8 +38,11 @@ jobs:
           echo
           curl -fsS http://localhost:3000/ | grep -q "Padh Ke Batao"
           curl -fsS http://localhost:3000/api/config | tee /dev/stderr | grep -q '"llm":false'
+          curl -fsS http://localhost:3000/api/config | grep -q '"voice":false'
           curl -fsS -X POST http://localhost:3000/api/understand \
             -H 'content-type: application/json' -d '{"text":"test"}' | grep -q key_not_set
+          curl -fsS -X POST http://localhost:3000/api/speak \
+            -H 'content-type: application/json' -d '{"text":"hello"}' | grep -q key_not_set
           curl -fsS "http://localhost:3000/share?text=hello" | grep -q "Padh Ke Batao"
       - name: Container logs
         if: always()

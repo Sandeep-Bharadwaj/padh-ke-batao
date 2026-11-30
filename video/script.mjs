@@ -71,10 +71,11 @@ export const AFTER = [
     items: [
       'Fixed, tested rules on the phone find the amount, the date and what to do',
       'Is it safe: 20 scam signals from RBI, NPCI and telecom department advisories',
-      'An optional Claude summary can only add caution. Nothing is dialled or sent without a yes.',
+      'Optional keys: ElevenLabs voices, and a Claude summary that can only add caution. Nothing is dialled or sent without a yes.',
     ],
     say: 'Fixed, tested rules on the phone find the amount, the date and what to do. ' +
-      'To check if it is safe, they use twenty scam signals from official advisories. An optional Claude summary can only add caution.',
+      'To check if it is safe, they use twenty scam signals from official advisories. ' +
+      'With an ElevenLabs key, replies use ElevenLabs voices. An optional Claude summary can only add caution.',
   },
   {
     id: 'close',
@@ -90,3 +91,22 @@ export const AFTER = [
       'No keys needed. Padh Ke Batao: read it to me, and tell me.',
   },
 ];
+
+// `npm run video -- --short`: about a minute, the bill and the scam message only.
+// `steps` replaces the app's demo script (same format as DEMO_STEPS in public/app.js).
+export const SHORT = {
+  BEFORE,
+  steps: [
+    { tap: 'tileSms' }, { tap: 'msg:bill-real' }, { say: 'Remind me.' }, { tap: 'ask:where' },
+    { tap: 'backHome', wait: 1200 }, { tap: 'tileSms', wait: 500 }, { tap: 'msg:bank-link-fake' },
+  ],
+  DEMO: {
+    header: DEMO.header,
+    steps: [
+      { label: 'Reads a bill: how much, by when', tap: 'tileSms' },
+      { label: 'Sets a reminder, says where to pay', when: 'Remind me.' },
+      { label: 'Warns about a fake bank link', tap: 'msg:bank-link-fake' },
+    ],
+  },
+  AFTER: AFTER.filter((card) => card.id === 'close'),
+};

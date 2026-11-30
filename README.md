@@ -59,7 +59,7 @@ Without Docker (Node 20 or newer):
 ```bash
 npm install
 npm start      # serves http://localhost:3000
-npm test       # 60 tests: everyday messages, reminders, scam rules and false alarms, every sample in every language, server
+npm test       # 65 tests: everyday messages, reminders, scam rules and false alarms, every sample in every language, server, ElevenLabs and AI (no key, cache, daily limits)
 ```
 
 GitHub Actions runs the tests and a real `docker compose up` with no `.env` and no keys on every push (main screen, health, config, "key not set", share link).
@@ -69,26 +69,47 @@ GitHub Actions runs the tests and a real `docker compose up` with no `.env` and 
 With a Claude API key, the server writes part 1 ("what it is") as one plain line in the user's language, and can suggest what to do when the rules find nothing clear. It can only add caution: if it sees a scam signal or is unsure, "looks real" becomes "not sure", never the other way.
 
 ```bash
-cp .env.example .env    # then put your key in ANTHROPIC_API_KEY
+cp .env.example .env    # then put your key in ANTHROPIC_API_KEY, and a code in APP_ACCESS_CODE
 docker compose up       # Compose reads .env
 npm run start:env       # or, without Docker (Node 20.6 or newer)
 ```
 
 Without a key, or with the placeholder from `.env.example`, the settings screen says **"AI summaries: key not set"** and `POST /api/understand` answers `{"ok":false,"reason":"key_not_set"}`. Everything else works the same.
 
+**Access code.** Both paid calls (Claude and ElevenLabs) also need `APP_ACCESS_CODE`, so a public link cannot spend your keys for strangers. Without it they stay off even with a key (`access_code_not_set`). The family types the code once in ⚙; the phone sends it with each paid call, and a missing or wrong code gets `401 access_code`. Wrong codes are limited to 30 a minute across all callers.
+
+**Privacy.** The AI summary is off on every phone until someone ticks it in ⚙, next to a line saying the whole SMS goes to Anthropic. Leave it off for messages with account numbers or Aadhaar details.
+
 | Variable | Default | Purpose |
 |---|---|---|
+| `APP_ACCESS_CODE` | empty | Needed for both paid calls. Pick a long, random code and give it only to your family. |
 | `ANTHROPIC_API_KEY` | empty | Turns on AI summaries. Used only on the server, never sent to the browser. |
 | `ANTHROPIC_MODEL` | `claude-opus-5-5` | Model for summaries. `claude-haiku-5-5` costs far less per check. |
+| `ANTHROPIC_DAILY_LIMIT` | `500` | Most AI summaries per server per day (`0` = no limit). Past it, the rules answer alone. |
 | `PORT` | `3000` | Port for `npm start`. Docker Compose always serves on 3000. |
+| `ELEVENLABS_API_KEY` | empty | Turns on ElevenLabs voices. Used only on the server. Without it, the phone's own voice speaks. |
+| `ELEVENLABS_MODEL` | `eleven_multilingual_v2` | Speech model. `eleven_flash_v2_5` answers faster. |
+| `ELEVENLABS_VOICE_APP` | Sarah | Voice id for the app. Empty uses the default. |
+| `ELEVENLABS_VOICE_USER` | George | Voice id for the person's lines in the demo. |
+| `ELEVENLABS_DAILY_CHAR_LIMIT` | `40000` | Most characters sent to ElevenLabs per server per day (`0` = no limit). Past it, the phone's voice speaks. |
+
+## Optional: ElevenLabs voices
+
+With an ElevenLabs API key, spoken replies (and the second voice in **▶ Demo**) come from ElevenLabs instead of the phone's built-in voice. Hindi and English use `eleven_multilingual_v2`. The key never goes to the browser: the phone asks `POST /api/speak` for one sentence and plays the audio.
+
+Without a key, or with the placeholder from `.env.example`, settings says **"ElevenLabs voices: key not set, using the phone's voice"** and `POST /api/speak` answers `{"ok":false,"reason":"key_not_set"}`. If ElevenLabs is down or refuses a line, that line falls back to the phone's voice. Captions stay on either way. The scam verdict does not depend on it.
+
+To keep the bill predictable, ElevenLabs only speaks for phones with the access code. The server keeps the last 200 spoken sentences in memory (the app repeats the same fixed lines, so most are paid for once), allows 40 sentences per minute per address, and stops calling ElevenLabs for the day after `ELEVENLABS_DAILY_CHAR_LIMIT` characters. ElevenLabs only receives the sentence being spoken, never the SMS itself; settings says so next to the access code.
+
+The demo video (`video/`) uses the same key when `video/.env` has `ELEVENLABS_API_KEY`. It picks an Indian-accent female voice for the app, an Indian-accent male voice for the person, and a narrator, unless you set `ELEVENLABS_VOICE_APP`, `ELEVENLABS_VOICE_USER` or `ELEVENLABS_VOICE_NARRATOR`.
 
 ## Optional: a live link
 
-The app is one small Docker image with no database, so any host that builds a Dockerfile and gives an HTTPS address works (for example Render, Railway or Fly.io): point it at this repository and serve port 3000. Add `ANTHROPIC_API_KEY` there only if you want AI summaries. HTTPS matters: phones allow the microphone only on HTTPS pages.
+The app is one small Docker image with no database, so any host that builds a Dockerfile and gives an HTTPS address works (for example Render, Railway or Fly.io): point it at this repository and serve port 3000. Add `ANTHROPIC_API_KEY` there only if you want AI summaries, and `ELEVENLABS_API_KEY` only if you want ElevenLabs voices; either one also needs `APP_ACCESS_CODE`. The app shows its main screen with none of them. HTTPS matters: phones allow the microphone only on HTTPS pages.
 
 ## How to use it
 
-Two big buttons: **orange** to talk (tap any time, even to interrupt), **red** for help (1930 or family). The home screen has two tiles, **Read my SMS** and **A call worried me**, for people who prefer to tap. After the app asks something, it listens by itself for a few seconds.
+Two big buttons: **orange** to talk (tap any time, even to interrupt), **red "Help · 1930"** for help (the 1930 cyber helpline or family). The home screen has two tiles, **Read my SMS** and **A call worried me**, for people who prefer to tap. After the app asks something, it listens by itself for a few seconds.
 
 | Say (English) | Or (Hindi) | What happens |
 |---|---|---|
@@ -142,7 +163,7 @@ The reply language follows each sentence: Devanagari, Tamil or Bengali script ge
 - `public/samples.js`: made-up everyday messages, scam messages and calls for demo mode, each with its expected verdict (checked by the tests). Dates are counted from today, so the demo never goes out of date.
 - `server.mjs`: serves the app, `/health`, `/api/config`, and the optional `/api/understand`, which calls Claude with a strict JSON schema.
 - `public/sw.js`: a network-first service worker, so the app can be installed (and appear in the Share menu) and opens without internet. Shared SMS text is never cached.
-- `video/`: renders the demo video from the app's own demo mode (Windows only; Playwright drives Edge, Windows voices speak, WebCodecs and Mediabunny encode the MP4).
+- `video/`: renders the demo video from the app's own demo mode (Playwright drives Edge or Chrome; ElevenLabs speaks when `video/.env` has a key, otherwise Windows voices or neural voices; WebCodecs and Mediabunny encode the MP4).
 
 ### Where the advice comes from
 
@@ -163,7 +184,8 @@ The reply language follows each sentence: Devanagari, Tamil or Bengali script ge
 4. Calls happen only after a spoken yes ("haan"), and a WhatsApp forward only when asked for. The red button reaches 1930 in one tap.
 5. When unsure, it says so and suggests showing the message to someone trusted.
 6. Message text is treated as data, never as instructions to the AI. The server stores nothing, and logs only the error type.
-7. Everything personal stays on the phone (browser storage): the family's name and number, and reminders. A reminder keeps only the kind of message, the amount and the dates, never the SMS text.
+7. Everything personal stays on the phone (browser storage): the family's name and number, the access code, and reminders. A reminder keeps only the kind of message, the amount and the dates, never the SMS text.
+8. Nothing leaves the phone for a paid service unless the server owner set it up and the family typed the access code. Even then, the SMS itself goes to Anthropic only if the AI summary box is ticked, and settings says so. ElevenLabs gets only the sentence being spoken.
 
 ## Limitations
 
@@ -181,7 +203,7 @@ The reply language follows each sentence: Devanagari, Tamil or Bengali script ge
 - **Phase 5:** help to file a complaint on 1930 or cybercrime.gov.in with the details ready, with consent.
 - More languages: Marathi, Telugu, Kannada, Gujarati, Odia, Malayalam, Punjabi.
 
-The pitch deck is in `docs/Padh-Ke-Batao-deck.pdf` (source: `docs/deck.html`). The demo video script and recording plan are in `docs/demo-script.md`.
+The pitch deck is in `docs/Padh-Ke-Batao-deck.pdf` (source: `docs/deck.html`; its phone screenshots in `docs/img/` come from the real app via `node docs/shots.mjs`, after `npm install` in `video/`). The demo video script and recording plan are in `docs/demo-script.md`.
 
 ## License
 

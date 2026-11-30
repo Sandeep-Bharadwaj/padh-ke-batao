@@ -20,6 +20,7 @@
     }
   ],
   "functions": {
-    "api/understand.mjs": { "maxDuration": 30 }
+    "api/understand.mjs": { "maxDuration": 30 },
+    "api/speak.mjs": { "maxDuration": 30 }
   }
 }

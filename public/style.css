@@ -234,6 +234,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 }
 .settings button { cursor: pointer; }
 .settings .primary { background: var(--accent); color: var(--accent-ink); border: 0; font-weight: 700; }
+.paid { display: flex; flex-direction: column; gap: 10px; }
 .samples { display: flex; flex-wrap: wrap; gap: 8px; }
 .samples button { font-size: 0.9rem; padding: 8px 10px; }
 .muted { color: var(--muted); margin: 0; }

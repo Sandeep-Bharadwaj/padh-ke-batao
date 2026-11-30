@@ -5,7 +5,15 @@ services:
       - "3000:3000"
     environment:
       # All optional. Without a key the app still runs and uses its fixed scam rules.
+      # The paid features also need APP_ACCESS_CODE, typed once in the app's settings.
+      APP_ACCESS_CODE: ${APP_ACCESS_CODE:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+      ANTHROPIC_DAILY_LIMIT: ${ANTHROPIC_DAILY_LIMIT:-500}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_MODEL: ${ELEVENLABS_MODEL:-eleven_multilingual_v2}
+      ELEVENLABS_VOICE_APP: ${ELEVENLABS_VOICE_APP:-}
+      ELEVENLABS_VOICE_USER: ${ELEVENLABS_VOICE_USER:-}
+      ELEVENLABS_DAILY_CHAR_LIMIT: ${ELEVENLABS_DAILY_CHAR_LIMIT:-40000}
       PORT: 3000
     restart: unless-stopped

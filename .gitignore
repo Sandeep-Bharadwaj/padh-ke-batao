@@ -8,3 +8,6 @@ docs/submission-checklist.md
 video/out/
 video/work/
 video/cache/
+docs/*.mp4
+video/clips/
+video/lines.json

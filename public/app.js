@@ -15,7 +15,10 @@
     get(k, d) { try { const v = localStorage.getItem('pkb.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('pkb.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
-  const settings = Object.assign({ lang: 'en', familyName: '', familyNumber: '', captions: true, demo: true }, store.get('settings', {}));
+  const settings = Object.assign(
+    { lang: 'en', familyName: '', familyNumber: '', captions: true, demo: true, accessCode: '', aiSummary: false },
+    store.get('settings', {}),
+  );
 
   const S = {
     lang: settings.lang,
@@ -27,6 +30,8 @@
     pendingShared: null,
     sampleIdx: 0,
     llm: false,
+    voice: false,
+    cfg: {},           // what the server offers; paid calls also need the access code
     hintGiven: false,
     announced: false,
     rec: null,
@@ -75,9 +80,9 @@
     $('lblTodo').textContent = u.todo;
     $('lblSafe').textContent = u.safe;
     $('micLabel').textContent = u.talk;
-    $('helpLabel').textContent = u.help;
+    $('helpLabel').textContent = `${u.help} · 1930`;
     $('mic').setAttribute('aria-label', u.talk);
-    $('help').setAttribute('aria-label', u.help);
+    $('help').setAttribute('aria-label', `${u.help}: 1930, ${u.cyber}, ${u.callFamily}`);
     $('cyberLabel').textContent = u.cyber;
     $('famLabel').textContent = u.callFamily;
     $('backLabel').textContent = u.home;
@@ -184,20 +189,96 @@
     return voices.find((v) => v.lang.toLowerCase() === c) ||
       voices.find((v) => v.lang.toLowerCase().replace('_', '-').startsWith(base)) || null;
   }
-  function speakOne(text, rate) {
+  let currentAudio = null;
+  function stopSpoken() {
+    try { speechSynthesis.cancel(); } catch { /* none */ }
+    if (currentAudio) {
+      try { currentAudio.pause(); } catch { /* already stopped */ }
+      currentAudio = null;
+    }
+  }
+
+  // The phone's own voice. role 'user' is the second voice in the demo.
+  function speakBrowser(text, rate, role) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return setTimeout(resolve, Math.min(5000, 55 * text.length));
       const u = new SpeechSynthesisUtterance(text);
       u.lang = t().speech;
-      const v = pickVoice(u.lang);
+      const v = role === 'user' ? userVoice() : pickVoice(u.lang);
       if (v) u.voice = v;
       u.rate = rate;
+      if (role === 'user') u.pitch = 0.8;
+      if (role) u.pkbRole = role;
       let done = false;
       const guard = setTimeout(() => finish(), 3000 + 140 * text.length);
       function finish() { if (!done) { done = true; clearTimeout(guard); resolve(); } }
       u.onend = finish; u.onerror = finish;
       speechSynthesis.speak(u);
     });
+  }
+
+  // The paid calls need the access code the family typed in Settings.
+  const paidHeaders = () => ({ 'content-type': 'application/json', 'x-access-code': settings.accessCode || '' });
+  const STOP_PAID = ['daily_limit', 'bad_key', 'key_not_set', 'access_code', 'access_code_not_set'];
+  function applyPaid() {
+    const code = !!settings.accessCode;
+    S.voice = !!S.cfg.voice && code;
+    S.llm = !!S.cfg.llm && code && !!settings.aiSummary;
+  }
+
+  // ElevenLabs, one sentence at a time. Returns false when the key is missing or the
+  // call fails, so the phone's own voice can take over.
+  async function speakEleven(text, rate, role) {
+    const gen = S.gen;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const r = await fetch('api/speak', {
+        method: 'POST',
+        headers: paidHeaders(),
+        body: JSON.stringify({ text, role: role || 'app', lang: (t().speech || 'en').slice(0, 2) }),
+        signal: ctrl.signal,
+      });
+      const type = r.headers.get('content-type') || '';
+      if (!r.ok || !type.includes('audio')) {
+        // No point asking again this session: the phone's voice takes over.
+        const j = type.includes('json') ? await r.json().catch(() => ({})) : {};
+        if (STOP_PAID.includes(j.reason)) S.voice = false;
+        return false;
+      }
+      const url = URL.createObjectURL(await r.blob());
+      if (gen !== S.gen) { URL.revokeObjectURL(url); return true; }
+      let failed = false;
+      await new Promise((resolve) => {
+        const audio = new Audio(url);
+        audio.playbackRate = rate || 1;
+        currentAudio = audio;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(guard);
+          URL.revokeObjectURL(url);
+          if (currentAudio === audio) currentAudio = null;
+          resolve();
+        };
+        const guard = setTimeout(finish, 4000 + 90 * text.length);
+        audio.onended = finish;
+        audio.onerror = () => { failed = true; finish(); };
+        audio.onpause = () => { if (gen !== S.gen) finish(); };
+        audio.play().catch(() => { failed = true; finish(); });
+      });
+      return !failed;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function speakOne(text, rate, role) {
+    if (S.voice && await speakEleven(text, rate, role || 'app')) return;
+    await speakBrowser(text, rate, role || 'app');
   }
 
   // Items are plain lines (shown as the caption) or { text, el } for an answer card,
@@ -214,7 +295,7 @@
       } else if (it.text) parts.push(it);
     }
     setState('speaking');
-    try { speechSynthesis.cancel(); } catch { /* none */ }
+    stopSpoken();
     const unlight = () => document.querySelectorAll('.part.speaking').forEach((e) => e.classList.remove('speaking'));
     const show = (el) => { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* old browser */ } };
     let afterCard = false;
@@ -228,7 +309,7 @@
       }
       for (const s of p.text.split(/(?<=[.!?।])\s+/).filter(Boolean)) {
         if (g !== S.gen) return false;
-        await speakOne(s, opts.rate || 0.85);
+        await speakOne(s, opts.rate || 0.85, 'app');
       }
     }
     unlight();
@@ -262,7 +343,7 @@
   function stopAll() {
     S.gen++;
     S.awaiting = null;
-    try { speechSynthesis.cancel(); } catch { /* none */ }
+    stopSpoken();
     try { S.rec && S.rec.abort(); } catch { /* none */ }
     setState('idle');
   }
@@ -287,10 +368,11 @@
     try {
       setState('thinking');
       const r = await fetch('api/understand', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
+        method: 'POST', headers: paidHeaders(),
         body: JSON.stringify(body), signal: ctrl.signal,
       });
       const j = await r.json();
+      if (STOP_PAID.includes(j.reason)) S.llm = false;
       return j.ok ? j.fields : null;
     } catch { return null; } finally { clearTimeout(timer); setState('idle'); }
   }
@@ -712,19 +794,7 @@
   // The person's line: shown on screen and spoken in a second voice.
   function sayAsUser(text) {
     setHeard(text);
-    return new Promise((resolve) => {
-      if (!('speechSynthesis' in window)) return setTimeout(resolve, 600 + 45 * text.length);
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = t().speech;
-      const v = userVoice();
-      if (v) u.voice = v;
-      u.rate = 1;
-      u.pitch = 0.8;
-      u.pkbRole = 'user';
-      const guard = setTimeout(resolve, 3000 + 120 * text.length);
-      u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
-      speechSynthesis.speak(u);
-    });
+    return speakOne(text, 0.92, 'user');
   }
 
   // The stand-in recogniser "hears" the next line of the script, if the script is at one.
@@ -791,7 +861,7 @@
     const lang = settings.lang === 'hi' ? 'hi' : 'en';
     S.lang = lang;
     demo.on = true;
-    demo.steps = DEMO_STEPS[lang].map((s) => ({ ...s }));
+    demo.steps = (window.__demoSteps || DEMO_STEPS[lang]).map((s) => ({ ...s })); // the demo video can play a shorter script
     demo.saved = {
       familyName: settings.familyName, familyNumber: settings.familyNumber, demoMode: settings.demo, sampleIdx: S.sampleIdx,
       hintGiven: S.hintGiven, pickSaid: S.pickSaid, pending: S.pendingShared, reminders: S.reminders.slice(),
@@ -862,6 +932,8 @@
       $('setFamNum').value = settings.familyNumber;
       $('setCaptions').checked = settings.captions;
       $('setDemo').checked = settings.demo;
+      $('setCode').value = settings.accessCode;
+      $('setAi').checked = settings.aiSummary;
       dlg.showModal();
     });
     dlg.addEventListener('close', () => {
@@ -870,8 +942,11 @@
       settings.familyNumber = $('setFamNum').value.trim();
       settings.captions = $('setCaptions').checked;
       settings.demo = $('setDemo').checked;
+      settings.accessCode = $('setCode').value.trim();
+      settings.aiSummary = $('setAi').checked;
       store.set('settings', settings);
       S.lang = settings.lang;
+      applyPaid();
       applySettings();
       if (!$('home').hidden) renderUpcoming();
     });
@@ -948,9 +1023,12 @@
 
     try {
       const cfg = await (await fetch('api/config')).json();
-      S.llm = !!cfg.llm;
+      S.cfg = cfg;
+      applyPaid();
+      $('paidBox').hidden = !cfg.needsCode;
       $('status').textContent = (getSR() ? 'Voice input: ready. ' : 'Voice input: not supported in this browser (use Chrome). ') +
-        (cfg.llm ? `AI summaries: on (${cfg.model}).` : 'AI summaries: key not set, using fixed rules only.');
+        (cfg.voice ? 'ElevenLabs voices: on with the access code. ' : 'ElevenLabs voices: key not set, using the phone\'s voice. ') +
+        (cfg.llm ? `AI summaries: available (${cfg.model}), off unless ticked above.` : 'AI summaries: key not set, using fixed rules only.');
     } catch {
       $('status').textContent = 'Server not reachable: fixed rules only.';
     }

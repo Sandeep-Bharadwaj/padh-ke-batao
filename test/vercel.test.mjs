@@ -6,8 +6,11 @@ import fs from 'node:fs';
 import health from '../api/health.mjs';
 import config from '../api/config.mjs';
 import understand from '../api/understand.mjs';
+import speak from '../api/speak.mjs';
 
 delete process.env.ANTHROPIC_API_KEY;
+delete process.env.ELEVENLABS_API_KEY;
+delete process.env.APP_ACCESS_CODE;
 
 async function serve(handler, fn) {
   const server = http.createServer((req, res) => handler(req, res));
@@ -17,9 +20,14 @@ async function serve(handler, fn) {
 
 test('vercel functions: health, config and "key not set" work with no key', async () => {
   await serve(health, async (url) => assert.deepEqual(await (await fetch(url)).json(), { ok: true }));
-  await serve(config, async (url) => assert.deepEqual(await (await fetch(url)).json(), { llm: false, model: null }));
+  await serve(config, async (url) => assert.deepEqual(await (await fetch(url)).json(), { llm: false, model: null, voice: false, voiceModel: null, needsCode: false }));
   await serve(understand, async (url) => {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"hi"}' });
+    assert.deepEqual(await r.json(), { ok: false, reason: 'key_not_set' });
+    assert.equal((await fetch(url)).status, 405);
+  });
+  await serve(speak, async (url) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"hello"}' });
     assert.deepEqual(await r.json(), { ok: false, reason: 'key_not_set' });
     assert.equal((await fetch(url)).status, 405);
   });

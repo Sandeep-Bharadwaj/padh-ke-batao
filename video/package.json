@@ -2,7 +2,7 @@
   "name": "padh-ke-batao-video",
   "private": true,
   "type": "module",
-  "description": "Renders the demo video from the app's own demo mode. Windows only: uses Windows voices and the installed Microsoft Edge.",
+  "description": "Renders the demo video from the app's own demo mode. Uses ElevenLabs when ELEVENLABS_API_KEY is set, otherwise Windows voices or neural voices. Uses Edge or Chrome.",
   "scripts": {
     "video": "node make-video.mjs"
   },

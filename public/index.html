@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body data-state="idle">
   <header class="top">
@@ -90,10 +90,10 @@
       <span class="ctl-label" id="micLabel">Talk</span>
     </div>
     <div class="ctl">
-      <button id="help" class="help" type="button" aria-label="Help">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg>
+      <button id="help" class="help" type="button" aria-label="Help: 1930 cyber helpline or family">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2 4 5.2v6.1c0 5 3.4 9.4 8 10.7 4.6-1.3 8-5.7 8-10.7V5.2L12 2Zm-1.2 5h2.4v7h-2.4V7Zm0 8.6h2.4V18h-2.4v-2.4Z"/></svg>
       </button>
-      <span class="ctl-label" id="helpLabel">Help</span>
+      <span class="ctl-label" id="helpLabel">Help · 1930</span>
     </div>
   </nav>
 
@@ -153,6 +153,13 @@
       <label class="row"><input id="setCaptions" type="checkbox"> Show captions</label>
       <label class="row"><input id="setDemo" type="checkbox"> Demo mode ("Read my SMS" plays sample messages)</label>
 
+      <div id="paidBox" class="paid" hidden>
+        <h3>Better voice and AI summary (optional)</h3>
+        <p class="muted small">Only with the access code from whoever runs this app. With the code, each spoken answer is sent to ElevenLabs to make the voice.</p>
+        <label>Access code <input id="setCode" type="password" autocomplete="off"></label>
+        <label class="row"><input id="setAi" type="checkbox"> AI summary: send the whole SMS to Anthropic (Claude) to explain it in one line. Off by default.</label>
+      </div>
+
       <h3>Check a message by typing</h3>
       <textarea id="pasteSms" rows="3" placeholder="Paste an SMS here"></textarea>
       <button type="button" id="checkPaste">Read this SMS</button>
@@ -167,10 +174,10 @@
     </form>
   </dialog>
 
-  <script src="rules.js?v=11"></script>
-  <script src="i18n.js?v=11"></script>
-  <script src="answer.js?v=11"></script>
-  <script src="samples.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="rules.js?v=14"></script>
+  <script src="i18n.js?v=14"></script>
+  <script src="answer.js?v=14"></script>
+  <script src="samples.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
