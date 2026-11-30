@@ -42,6 +42,42 @@
         expect: 'low',
         text: 'प्रिय ग्राहक, आपका बिजली बिल ₹960 है, अंतिम तिथि 10/12/2026. -विद्युत विभाग',
       },
+      {
+        id: 'bank-link-fake',
+        label: 'Fake bank link (not .bank.in)',
+        expect: 'high',
+        text: 'Your Bank: your net banking is blocked. Update your PAN now to unblock it: http://yourbank-netbanking-update.in/login',
+      },
+      {
+        id: 'bank-link-real',
+        label: 'Bank SMS with an official .bank.in link',
+        expect: 'unknown',
+        text: 'Your account statement for November is ready. View it at https://yourbank.bank.in -Your Bank',
+      },
+      {
+        id: 'upi-pin-fake',
+        label: 'Fake "enter PIN to get money" SMS',
+        expect: 'high',
+        text: 'Congrats! Rs 5,000 cashback is waiting for you. Enter your UPI PIN on the request to receive the money in your account.',
+      },
+      {
+        id: 'telecom-fake',
+        label: 'Fake "number will be blocked" SMS',
+        expect: 'high',
+        text: 'Telecom Department: your mobile number will be blocked in 2 hours because of illegal activity. Press 9 to talk to our officer.',
+      },
+      {
+        id: 'parcel-fake',
+        label: 'Fake parcel "update address" SMS',
+        expect: 'high',
+        text: 'Your parcel could not be delivered because the address is incomplete. Update your address within 24 hours: https://post-redelivery.top/in',
+      },
+      {
+        id: 'job-fake',
+        label: 'Fake part-time job SMS',
+        expect: 'high',
+        text: 'Part time job! Earn Rs 3,000 to 8,000 per day by liking YouTube videos. Contact us on WhatsApp 9876501234.',
+      },
     ],
     calls: [
       {
@@ -55,6 +91,18 @@
         label: 'Unclear call',
         expect: 'unknown',
         text: 'Abhi ek anjaan number se phone aaya tha, kuch bol raha tha mujhe samajh nahi aaya.',
+      },
+      {
+        id: 'family-emergency',
+        label: 'Family emergency call',
+        expect: 'high',
+        text: 'A man called and said my grandson had an accident and is in the hospital. He said send money right now and do not tell his parents.',
+      },
+      {
+        id: 'telecom-call',
+        label: '"Your number will be blocked" call',
+        expect: 'high',
+        text: 'Someone called saying he is from TRAI. He said my mobile number will be blocked in two hours unless I press 9.',
       },
     ],
   };

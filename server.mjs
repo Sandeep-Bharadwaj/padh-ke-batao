@@ -71,7 +71,7 @@ async function getClaude() {
     import('zod'),
   ]);
   const Schema = z.object({
-    kind: z.enum(['electricity', 'bank', 'otp', 'government', 'courier', 'lottery', 'bill', 'call', 'other']),
+    kind: z.enum(['electricity', 'bank', 'otp', 'government', 'courier', 'telecom', 'lottery', 'earning', 'loan', 'bill', 'call', 'other']),
     sender: z.string(),
     summary_one_line: z.string(),
     action_needed: z.string(),
@@ -93,7 +93,7 @@ function systemPrompt(lang) {
     'action_needed: what the message asks the person to do and by when, as written. If it asks for money, a code, a link click or an app install, say what it asks for; do not tell them to do it.',
     'Never say a message is safe or genuine. Never give legal, medical or financial advice.',
     'amount: the rupee amount in the message, or null. due_date: the date as written, or null.',
-    'scam_signals: short English labels for anything suspicious (asks for OTP, urgent threat, unknown link, payment to a personal number, fake authority, remote access app). Empty if none.',
+    'scam_signals: short English labels for anything suspicious (asks for OTP, urgent threat, unknown link, payment to a personal number, fake authority, remote access app, a bank link not ending in .bank.in, a PIN or QR scan to receive money, a threat to cut the mobile number, a parcel address-update link, reward points with a link or app, paid online tasks, sure or very high profits, a fee before a loan, a family member in trouble needing money). Empty if none.',
     'confidence: low when the text is unclear, cut off, or you are guessing.',
   ].join('\n');
 }

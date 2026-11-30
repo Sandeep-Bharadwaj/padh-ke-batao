@@ -286,7 +286,10 @@
     S.awaiting = null;
     if (!settings.familyNumber) return speak(t().noFamily);
     const summary = S.current ? S.current.lines.join(' ') : '';
-    const msg = 'Padh Ke Batao: ' + summary + (S.current && S.current.mode === 'sms' ? '\n\nSMS: ' + S.current.text : '');
+    const high = !!(S.current && S.current.analysis && S.current.analysis.risk === 'high');
+    const msg = 'Padh Ke Batao: ' + summary +
+      (S.current && S.current.mode === 'sms' ? '\n\nSMS: ' + S.current.text : '') +
+      (high ? '\n\n' + t().reportTip : ''); // where to report a scam (Chakshu, 1930, cybercrime.gov.in)
     const num = digits(settings.familyNumber).replace(/^\+/, '');
     const to = num.length === 10 ? '91' + num : num;
     if (demo.on) return speak(t().demoWhatsApp(settings.familyName)); // the demo never sends anything

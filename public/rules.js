@@ -15,12 +15,35 @@
       .toLowerCase().replace(/\s+/g, ' ').trim();
   }
 
-  const any = (t, list) => list.some((re) => re.test(t));
-
   // ---------- Fact extraction ----------
   const LINK_RE = /(https?:\/\/|www\.|bit\.ly|tinyurl|\b[a-z0-9-]+\.(com|in|co|net|org|info|xyz|top|link|site|online|click)(\/|\b))/i;
   const MOBILE_RE = /(?:\+?91[\s-]?)?\b[6-9]\d{9}\b/;
   const UPI_RE = /\b[\w.-]+@(ybl|paytm|okaxis|oksbi|okhdfcbank|okicici|upi|ibl|axl|apl)\b/i;
+
+  // Web addresses named in the text. The lookahead stops "sbi.bank.in.evil.ru" being read as "sbi.bank.in".
+  const HOST_RE = /(?:https?:\/\/)?((?:[a-z0-9-]+\.)+(?:com|in|co|net|org|info|biz|xyz|top|link|site|online|click|io|me|ly|app|dev|page|live|shop|store|vip|cc|club|fun|space|website|tech|sbi|bank|tk|ml|ga|cf|gq|buzz|cyou|icu|pw|sbs|cfd|bond|ru|cn))(?![a-z0-9-]|\.[a-z0-9])/gi;
+
+  // Since 31 Oct 2025 Indian banks must use ".bank.in" (RBI circular of 22 Apr 2025), and only
+  // RBI-regulated banks can register it. Nobody else can get ".gov.in" or ".nic.in", and ".sbi" belongs to SBI.
+  const OFFICIAL_HOST = /(^|\.)(bank\.in|gov\.in|nic\.in|sbi)$/;
+
+  // A few large Indian sites that send many real SMS. A link to them is not called risky,
+  // but it never makes a message "looks real" either. Matched on the whole site name, so
+  // "airtel.in.bill-pay.top" or "airtel-in.top" do not count.
+  const KNOWN_SITES = new Set([
+    'amazon.in', 'amzn.in', 'flipkart.com', 'airtel.in', 'jio.com', 'myvi.in', 'bsnl.co.in',
+    'paytm.com', 'phonepe.com', 'irctc.co.in', 'licindia.in', 'sbicard.com', 'rbi.org.in', 'npci.org.in',
+  ]);
+  const SECOND_LEVEL = /^(co|org|net|gov|bank|nic|ac|edu|res|firm|gen|ind)\.in$/;
+  function siteOf(host) {
+    const parts = host.split('.');
+    const two = parts.slice(-2).join('.');
+    return SECOND_LEVEL.test(two) ? parts.slice(-3).join('.') : two;
+  }
+
+  function linkHosts(text) {
+    return Array.from(String(text || '').matchAll(HOST_RE), (m) => m[1].toLowerCase().replace(/^www\./, ''));
+  }
 
   function extractAmount(text) {
     const t = String(text || '');
@@ -48,49 +71,99 @@
     return null;
   }
 
+  const BANK_NAME = /\b(sbi|state bank|hdfc|icici|axis|kotak|pnb|punjab national|bank of baroda|canara|union bank|indian bank|bank of india|yes bank|idfc|indusind|federal bank|ippb)\b/;
+
   function detectKind(t) {
     if (/\b(otp|one time password|verification code)\b/.test(t)) return 'otp';
     if (/(electricity|bijli|power|vidyut|बिजली|विद्युत|units consumed|ca no|consumer no)/.test(t)) return 'electricity';
     if (/(lottery|lucky draw|prize|winner|won rs|jeeta|inaam|इनाम|लॉटरी)/.test(t)) return 'lottery';
     if (/(pension|epfo|aadhaar|aadhar|pan card|government|sarkar|सरकार|पेंशन|आधार)/.test(t)) return 'government';
     if (/(courier|parcel|delivery|shipment|fedex|dhl)/.test(t)) return 'courier';
-    if (/(bank|a\/c|account|debited|credited|kyc|upi|atm|बैंक|खाता)/.test(t)) return 'bank';
+    if (/(\btrai\b|telecom|\bsim\b|दूरसंचार|ट्राई|सिम)/.test(t)) return 'telecom';
+    if (/(bank|a\/c|account|debited|credited|kyc|upi|atm|बैंक|खाता)/.test(t) || BANK_NAME.test(t)) return 'bank';
+    if (/(part[- ]?time|work from home|\bjobs?\b|naukri|नौकरी|daily income|stock tips|trading|invest)/.test(t)) return 'earning';
+    if (/(\bloans?\b|लोन|ऋण)/.test(t)) return 'loan';
     if (/(bill|due date|recharge|plan|gas|water|पानी|बिल)/.test(t)) return 'bill';
     return 'other';
   }
 
   function extractFacts(text) {
     const t = norm(text);
+    const hosts = linkHosts(text);
+    const hasLink = LINK_RE.test(text || '') || hosts.length > 0;
+    const safeHost = (h) => OFFICIAL_HOST.test(h) || KNOWN_SITES.has(siteOf(h));
     return {
       kind: detectKind(t),
       amount: extractAmount(text),
       date: extractDate(text),
-      hasLink: LINK_RE.test(text || ''),
+      hasLink,
+      hosts,
+      officialLink: hosts.length > 0 && hosts.every((h) => OFFICIAL_HOST.test(h)),
+      // A link we cannot read a web address from (an IP address, say) is risky too.
+      riskyLink: hasLink && !(hosts.length > 0 && hosts.every(safeHost)),
       mobile: (String(text || '').match(MOBILE_RE) || [null])[0],
       upi: (String(text || '').match(UPI_RE) || [null])[0],
     };
   }
 
   // ---------- SMS rules ----------
-  const SECRET = /(otp|o\.t\.p|pin|cvv|password|card number|card no|atm pin|mpin|ओटीपी|पिन)/;
+  const SECRET = /(\botp\b|o\.t\.p|\b(upi |atm |m)?pin\b(?! ?code)|cvv|password|card number|card no|ओटीपी|पिन)/;
   const ASK = /(share|send|tell|provide|enter|reply|batao|bataiye|bataye|bhejo|bhejiye|de do|dijiye|बताएं|बताइए|भेजें|भेजो)/;
   const DONT_SHARE = /(do not share|don't share|dont share|never share|not share|never ask|kisi ko na|kisi ke saath share na|share na kare|किसी को न|साझा न|शेयर न)/;
   const URGENT = /(block|blocked|suspend|deactivat|expire|expiring|today|immediately|urgent|within 24|turant|aaj|band ho|kyc|update now|verify now|pending|last warning|तुरंत|आज|बंद)/;
-  const THREAT = /(arrest|police|cbi|\bed\b|customs|narcotics|court|warrant|fir|giraftar|case darj|digital arrest|गिरफ्तार|पुलिस)/;
+  const THREAT = /(arrest|police|\bcbi\b|\bed\b|customs|narcotics|\bcourt\b|\bwarrant\b|\bfir\b|giraftar|case darj|digital arrest|गिरफ्तार|पुलिस)/;
   const LOTTERY = /(lottery|lucky draw|prize|winner|you have won|won rs|jeeta|jeete|inaam|claim your|kbc|इनाम|लॉटरी|जीत)/;
   const PAY = /(pay|send|transfer|deposit|processing fee|fee of|bhejo|bhejiye|jama|भेजें|जमा)/;
   const APP = /(\.apk|anydesk|teamviewer|quick ?support|rustdesk|screen ?share|install (this|the|our) app|download (this|the|our) app)/;
   const POWER = /(electricity|bijli|power|vidyut|बिजली)/;
   const CUT = /(disconnect|cut|kat|kaat|कट|काट)/;
 
+  // Newer scam scripts. Sources: NPCI, DoT (Sanchar Saathi), RBI, India Post and bank advisories.
+  // Receiving money never needs a UPI PIN or a QR scan (NPCI). A PIN only sends money out.
+  const PIN_ASK = /(enter (your |the )?(upi )?pin\b|pin (daal|dal|dalo|daalo|daaliye|dijiye)|पिन (डाल|दर्ज)|scan (the |this |our )?(qr|code)|qr code (to|se))/;
+  const RECEIVE = /(receive|refund|cashback|prize|reward|credited|get (the |your )?(money|amount|payment)|paise (milenge|paane|lene)|पैसे (मिलेंगे|पाने|लेने))/;
+  // TRAI and the telecom department never call or message to cut a number (DoT advisory).
+  const TELECOM_AUTH = /(\btrai\b|\bdot\b|department of telecom|telecom department|telecom regulatory|दूरसंचार|ट्राई)/;
+  const CUT_THREAT = /(will be (permanently )?(blocked|disconnected|suspended|deactivated|barred|cut)|(block|disconnect|suspend|deactivate|cut off)(ed)? (with)?in \d+ ?(hours?|hrs?|minutes?|mins?)|(is|are) being (blocked|disconnected|suspended)|band (ho|kar) (jayega|jaega|jayegi|denge|diya jayega|di jayegi)|बंद (हो|कर) (जाएगा|जायेगा|जाएगी|देंगे|दिया जाएगा|दी जाएगी)|कट जाएगा)/;
+  const SIM_WORD = /(\bsim\b|mobile number|(my|your) (mobile |phone )?number|phone number|mobile connection|सिम|नंबर)/;
+  // "Your parcel could not be delivered. Update your address at this link."
+  const PARCEL = /(india ?post|\bparcel|\bpackage|courier|shipment|consignment|पार्सल|डाक)/;
+  const ADDRESS_UPDATE = /(update (your |the )?(delivery )?address|address (is )?(incomplete|wrong|invalid|not complete)|incomplete address|confirm (your )?address|re-?deliver|could not be delivered|undelivered|delivery (failed|attempt failed)|पता (अपडेट|अधूरा|गलत))/;
+  // "Your reward points worth Rs 7,250 expire today. Redeem now" with a link or an APK.
+  const REWARD = /(reward ?points?|rewardz|bonus points|loyalty points|points? (worth|expir)|redeem (your|now|the|it))/;
+  // Task scams: money for liking videos or rating hotels, then "prepaid tasks".
+  const TASK = /((like|liking) (youtube |yt |instagram |insta )?(videos?|posts?|reels?)|(youtube|instagram) (likes?|videos?|subscribe)|simple (online )?tasks?|(rate|rating|review|reviewing) (hotels|products|movies|restaurants)|prepaid tasks?)/;
+  const JOB_WORD = /(part[- ]?time|work from home|\bwfh\b|ghar baithe|घर बैठे|\bjobs?\b|naukri|नौकरी|vacancy|hiring)/;
+  const EARN = /(earn|income|salary|kamai|kamao|kamaye|कमा|payout)/;
+  const DAILY = /(per day|daily|a day|\/day|per task|per like|\broz\b|rozana|रोज|प्रतिदिन)/;
+  const CHAT_CONTACT = /(whatsapp|telegram|wa\.me|t\.me|contact|join|apply|message (us|me|hr))/;
+  // Investment scams promise sure, fast or huge profits (SEBI warns no one can promise returns).
+  const INVEST = /(double (your |the )?(money|investment|amount)|paisa double|पैसा डबल|daily profit|\d+ ?% ?(profit |returns? )?(daily|weekly|per day|per week|every day|every week|a day|a week)|stock tips|trading (group|tips|signals)|vip (stock |trading )?group|(stock|trading|crypto|investment) (whatsapp|telegram) group|invest (rs\.?|₹) ?[\d,]+ (and|&) (get|earn))/;
+  // Loan scams take a "processing fee" first and never give the loan.
+  const LOAN = /(\bloans?\b|लोन|ऋण)/;
+  const LOAN_HOOK = /(approved|sanctioned|pre-?approved|disburs|instant|guaranteed|without (documents|cibil)|no cibil)/;
+  const FEE_FIRST = /((pay|send|transfer|deposit|jama)[^.]{0,40}(fee|charges?)|(fee|charges?)[^.]{0,40}(pay|send|transfer|deposit|jama))/;
+  const NO_FEE = /((no|zero|nil|waived|without) (processing )?(fee|charges?))/;
+  const BANK_ACTION = /(update|verify|log ?in|re-?activate|unblock|kyc|\bpan\b|aadhaa?r|redeem|claim|complete|confirm)/;
+
   function analyzeSms(text) {
     const t = norm(text);
     const f = extractFacts(text);
     const signals = [];
     const dontShare = DONT_SHARE.test(t);
+    const risky = f.riskyLink;
 
+    // Most specific first: the first signal is the reason that gets spoken.
+    if (PIN_ASK.test(t) && RECEIVE.test(t) && !dontShare) signals.push('pin_to_receive');
     if (SECRET.test(t) && ASK.test(t) && !dontShare) signals.push('asks_secret');
-    if (f.hasLink && URGENT.test(t)) signals.push('link_urgency');
+    if (REWARD.test(t) && (risky || APP.test(t))) signals.push('reward_bait');
+    if (PARCEL.test(t) && ADDRESS_UPDATE.test(t) && risky) signals.push('parcel_link');
+    if (CUT_THREAT.test(t) && TELECOM_AUTH.test(t)) signals.push('telecom_threat');
+    if ((TASK.test(t) || (JOB_WORD.test(t) && EARN.test(t) && DAILY.test(t))) && (CHAT_CONTACT.test(t) || risky || f.mobile)) signals.push('job_scam');
+    if (INVEST.test(t)) signals.push('investment_scam');
+    if (LOAN.test(t) && LOAN_HOOK.test(t) && FEE_FIRST.test(t) && !NO_FEE.test(t)) signals.push('loan_fee');
+    if (risky && (f.kind === 'bank' || BANK_NAME.test(t)) && BANK_ACTION.test(t)) signals.push('fake_bank_link');
+    if (risky && URGENT.test(t)) signals.push('link_urgency');
     if (THREAT.test(t)) signals.push('threat');
     if (LOTTERY.test(t) && (PAY.test(t) || f.hasLink || f.mobile || f.upi)) signals.push('lottery');
     if (PAY.test(t) && (f.upi || (f.mobile && !/customer care|helpline|toll free/.test(t)))) signals.push('personal_payment');
@@ -102,7 +175,6 @@
     const noContact = !f.hasLink && !f.mobile && !f.upi;
     let risk;
     if (signals.length) risk = 'high';
-    else if (f.hasLink && f.kind === 'bank') risk = 'unknown';
     else if (f.kind === 'otp' && dontShare && noContact) risk = 'low';
     else if ((f.kind === 'electricity' || f.kind === 'bill') && (f.amount || f.date) && noContact) risk = 'low';
     else if (f.kind === 'bank' && /(debited|credited)/.test(t) && noContact) risk = 'low';
@@ -112,11 +184,14 @@
   }
 
   // ---------- Call rules ----------
-  const AUTHORITY = /(police|cbi|\bed\b|enforcement|customs|narcotics|drugs?|parcel|rbi|trai|income tax|cyber cell|court|bank|manager|officer|courier|fedex|dhl|telecom|पुलिस|बैंक|अधिकारी|पार्सल)/;
-  const MONEY = /(paise|paisa|money|rupees|rupaye|transfer|bhejo|bhejne|pay|jama|fine|penalty|deposit|upi|पैसे|पैसा|भेजो)/;
-  const OTP_ASK = /(otp|o\.t\.p|pin|cvv|password|code (bata|bhej|maang)|ओटीपी)/;
-  const DIGITAL_ARREST = /(digital arrest|arrest|giraftar|warrant|jail|गिरफ्तार|जेल)/;
+  const AUTHORITY = /(police|\bcbi\b|\bed\b|enforcement|customs|narcotics|drugs?|parcel|\brbi\b|\btrai\b|income tax|cyber cell|\bcourt\b|bank|manager|officer|courier|fedex|dhl|telecom|पुलिस|बैंक|अधिकारी|पार्सल)/;
+  const MONEY = /(paise|paisa|money|rupees|rupaye|transfer|bhejo|bhejne|\bpay|jama|(pay|paying|paid) (a |the )?fine|fine (of|amount|bharo|bharna|lagega)|penalty|jurmana|deposit|\bupi\b|पैसे|पैसा|भेजो|जुर्माना)/;
+  const OTP_ASK = /(\botp\b|o\.t\.p|\b(upi |atm |m)?pin\b(?! ?code)|cvv|password|code (bata|bhej|maang)|ओटीपी)/;
+  const DIGITAL_ARREST = /(digital arrest|arrest|giraftar|\bwarrant\b|\bjail\b|गिरफ्तार|जेल)/;
   const SECRECY = /(kisi ko (mat|na) (batana|bataiye|bolna)|don'?t tell|do not tell|call (mat|na) (kaat|kaatna|katna)|stay on (the )?(call|line)|video call|camera on|किसी को मत|फोन मत काट)/;
+  // "Your grandson had an accident, send money now": often with a cloned voice.
+  const FAMILY = /(\b(son|sons|daughter|grandson|granddaughter|grandchild|nephew|niece|beta|bete|beti|pota|poti|nati|naati|bhatija|bhanja)\b|बेटा|बेटे|बेटी|पोता|पोती|नाती|भतीजा|भांजा)/;
+  const TROUBLE = /(accident|hospital|police|custody|arrest|\bjail\b|kidnap|trouble|emergency|operation|musibat|hadsa|thane|हादसा|अस्पताल|मुसीबत|पुलिस|थाने|गिरफ्तार)/;
 
   function analyzeCall(story, answers) {
     const t = norm(story);
@@ -127,7 +202,9 @@
     const otp = OTP_ASK.test(t) || a.otp === true;
 
     if (otp) signals.push('asks_secret');
+    if (FAMILY.test(t) && TROUBLE.test(t) && money) signals.push('family_emergency');
     if (DIGITAL_ARREST.test(t)) signals.push('digital_arrest');
+    if (CUT_THREAT.test(t) && (TELECOM_AUTH.test(t) || SIM_WORD.test(t))) signals.push('telecom_threat');
     if (SECRECY.test(t)) signals.push('secrecy');
     if (APP.test(t) || /(app (download|install)|screen share|anydesk)/.test(t)) signals.push('remote_app');
     if (money && authority) signals.push('authority_money');
