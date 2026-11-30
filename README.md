@@ -2,17 +2,49 @@
 
 [![CI](https://github.com/Sandeep-Bharadwaj/padh-ke-batao/actions/workflows/ci.yml/badge.svg)](https://github.com/Sandeep-Bharadwaj/padh-ke-batao/actions/workflows/ci.yml)
 
-**"Read it to me, and tell me."** A voice-first scam check for older people in India.
+**"Read it to me, and tell me."** A voice-first SMS reader for older people in India.
 
-Share a confusing SMS, or describe a phone call out loud. The app tells you what it is, what it asks you to do, and whether it looks like a scam. If it does, it offers to call the 1930 cyber helpline or your family, once you say yes.
+An older person shares an SMS they cannot fully read and says "read my SMS". The app reads it out loud and always answers in three parts:
+
+1. **What it is.** "This is a message in the name of the electricity board."
+2. **What to do, and by when.** "You need to pay 1,840 rupees by 6 December." Say "remind me" and it reminds them a day before.
+3. **Is it safe.** "This looks real. Still, ask your family before you pay anything." Or, for a fake: "Careful. This looks like a scam. Real bank websites in India now end in bank dot in. This link does not."
 
 Built for the India Runs on Voice hackathon (Wispr Flow × Scaler), Everyday access track.
 
-- **Phase 1, SMS:** share or paste an SMS, tap once, hear the verdict and the reason.
-- **Phase 2, phone calls:** tell the story of a call, answer up to three yes/no questions, hear the verdict.
+## The problem
+
+India has about 15 crore people over 60 (149 million in 2022, expected to reach 347 million by 2050), and more than half of them never went to school. Every week they get messages they cannot fully read: an electricity bill, a pension or bank message, a hospital appointment, an OTP, or "your account will be blocked, click here".
+
+Today they wait for a family member, ask a stranger who then sees their account details, or guess. Guessing is how deadlines get missed and how scams succeed.
+
+Sources: [UNFPA India Ageing Report 2023](https://india.unfpa.org/sites/default/files/pub-pdf/iar_2023_rgb_web.pdf); [LASI Wave 1 India fact sheet, 2017-18](https://www.iipsindia.ac.in/sites/default/files/other_files/LASI_W1_Factsheet_INDIA.pdf).
+
+## What it says
+
+Real answers from the app, shortened a little (English shown; Hindi, Tamil and Bengali work the same way):
+
+| The SMS | 1. What it is | 2. What to do | 3. Is it safe |
+|---|---|---|---|
+| Electricity bill of Rs 1,840, due 06-12 | A message in the name of the electricity board | Pay 1,840 rupees by 6 December | Looks real. Ask your family before you pay. |
+| Rs 18,500 pension credited | A message about your pension | 18,500 rupees came in. Nothing to do. | Looks real. Never share an OTP or PIN. |
+| Submit your Life Certificate by 12-12 | A message about your pension | Give your life certificate by 12 December, at your bank or with Jeevan Pramaan | Looks real |
+| Appointment with Dr. Mehta, 03-12 at 10:30 AM | An appointment message | Your appointment is on 3 December at 10:30 AM | Looks real |
+| 482913 is your OTP. Do not share it. | An OTP message | Never tell this code to anyone. Banks never ask for it. | Looks real |
+| Rs 2,000 debited at an ATM | A message in the name of a bank | 2,000 rupees went out. If it was not you, call the number in your passbook. | Looks real |
+| Your mobile plan expires on 02-12 | A message about your mobile plan | It ends on 2 December. Recharge only from the official app or a shop. | Looks real |
+| LPG cylinder booking confirmed, Rs 853 | A message about your gas cylinder | Pay the delivery person only the amount on the bill | Looks real |
+| "Net banking blocked. Update your PAN: http://yourbank-netbanking-update.in/login" | A message in the name of a bank | Do not open the link, do not reply, do not give any code or money | Careful, a scam. Real bank websites end in `.bank.in`. |
+| "Power will be cut tonight. Call our officer 9876543210." | A message in the name of the electricity board | Do not reply, do not give any code or money | Careful, a scam. The board never asks you to call a mobile number. |
+
+When it cannot tell, it says so: "I'm not sure. Please show this to someone you trust."
+
+- **Phase 1, SMS:** share an SMS to the app (or paste it), tap the orange button, hear the three parts. The screen shows the same three parts as big cards, each lit up while it is read.
+- **Phase 2, phone calls:** tap **A call worried me** and say what the caller said. The app asks up to three yes/no questions if needed, then answers in the same three parts.
+- **Reminders:** "remind me" keeps the due date of a bill, a life certificate, an appointment or a mobile plan. From the day before, the first tap of the orange button says it out loud ("A reminder: Electricity bill. You need to pay 1,840 rupees by 6 December."), and a **Coming up** list on the home screen shows what is due.
+- **Family:** "send it to my son" opens WhatsApp with the message ready. "Call 1930" or "call my family" dials only after a spoken yes.
 - **Languages:** English by default. Hindi in settings, or just speak Hindi and it answers in Hindi. Tamil and Bengali in beta.
-- **Safety:** the scam verdict comes from fixed, tested rules. An optional Claude summary can only add caution, never remove it. The app never says "safe".
-- **Try it in one tap:** press **▶ Demo** at the top. The app plays a short conversation with itself, with a second voice for the person. Nothing is dialled or sent.
+- **Try it in one tap:** press **▶ Demo** at the top. The app plays a short conversation with itself, with a second voice for the person: a bill, "remind me", a pension message, a fake bank link, a WhatsApp forward and a worrying call. Nothing is dialled or sent.
 
 ## Run it
 
@@ -20,21 +52,21 @@ Built for the India Runs on Voice hackathon (Wispr Flow × Scaler), Everyday acc
 docker compose up
 ```
 
-Open http://localhost:3000 in **Chrome** and allow the microphone. No API keys are needed: the main screen, the voice flow and the scam rules all work without them.
+Open http://localhost:3000 in **Chrome** and allow the microphone. No API keys are needed: the main screen, the voice flow, the reminders and the rules all work without them.
 
 Without Docker (Node 20 or newer):
 
 ```bash
 npm install
 npm start      # serves http://localhost:3000
-npm test       # 45 tests: scam rules, newer scam types and false alarms, every sample verdict, languages, server
+npm test       # 60 tests: everyday messages, reminders, scam rules and false alarms, every sample in every language, server
 ```
 
 GitHub Actions runs the tests and a real `docker compose up` with no `.env` and no keys on every push (main screen, health, config, "key not set", share link).
 
 ## Optional: AI summaries
 
-With a Claude API key, the server adds a one-line, plain-language summary of each message in the user's language.
+With a Claude API key, the server writes part 1 ("what it is") as one plain line in the user's language, and can suggest what to do when the rules find nothing clear. It can only add caution: if it sees a scam signal or is unsure, "looks real" becomes "not sure", never the other way.
 
 ```bash
 cp .env.example .env    # then put your key in ANTHROPIC_API_KEY
@@ -56,13 +88,14 @@ The app is one small Docker image with no database, so any host that builds a Do
 
 ## How to use it
 
-Two buttons: **orange** to talk (tap any time, even to interrupt), **red** for help (1930 or family). After the app asks something, it listens by itself for a few seconds.
+Two big buttons: **orange** to talk (tap any time, even to interrupt), **red** for help (1930 or family). The home screen has two tiles, **Read my SMS** and **A call worried me**, for people who prefer to tap. After the app asks something, it listens by itself for a few seconds.
 
 | Say (English) | Or (Hindi) | What happens |
 |---|---|---|
-| "read my SMS" | "SMS padho" | Reads the shared SMS. In demo mode, plays a sample message. |
+| "read my SMS" | "SMS padho" | Reads the shared SMS in three parts. In demo mode, plays a sample message. |
+| "remind me" | "yaad dilana" | Keeps the due date and reminds a day before. Not for a scam, and not for a message with no date. |
 | "next SMS" | "agla SMS" | The next sample message (demo mode). |
-| "Someone called me and said..." | "Ek aadmi ne phone kiya, bola..." | Checks a phone call, asking yes/no questions if needed. |
+| "a call worried me", or "Someone called me and said..." | "phone aaya tha", or "Ek aadmi ne phone kiya, bola..." | Checks a phone call, asking yes/no questions if needed. |
 | "repeat" | "phir se bolo" | Says it again, with the amount digit by digit. |
 | "how much" | "kitna paisa hai" | Says the amount. |
 | "where" | "kahan bharna hai" | Says how to pay safely: only the official way on the bill. |
@@ -75,68 +108,80 @@ The reply language follows each sentence: Devanagari, Tamil or Bengali script ge
 
 **On an Android phone:** open the app's HTTPS link in Chrome, choose **Install app** (or Add to Home screen). Then in your SMS app, long-press a message, tap **Share**, and pick **Padh Ke Batao**. Tap the orange button. The microphone only works on HTTPS or `localhost`; to try it on a phone without deploying, use USB debugging and `chrome://inspect` port forwarding for port 3000.
 
-**Family setup (⚙):** language, family name and phone number, captions, demo mode, a box to paste an SMS, sample messages, and a status line that says whether voice input and AI summaries are available.
+**Family setup (⚙):** language, family name and phone number, captions, demo mode, a box to paste an SMS, sample messages (everyday, scam and calls), and a status line that says whether voice input and AI summaries are available. The older person only needs the big buttons and their voice.
 
 ## How it works
 
 ```
  Phone (Chrome, installable web app)                 Server (Node 22, no database)
- +-----------------------------------------+        +---------------------------------+
- | Share menu / paste --+                   |        | GET  /             app files     |
- | Speech recognition --+--> rules.js       |        | GET  /health, /api/config       |
- |   (Web Speech API)       verdict + facts |  opt.  | POST /api/understand            |
- | speechSynthesis <------- app.js ---------+------->|   -> Claude, only if a key set  |
- | tel: 1930 / family, wa.me forward        |        |   (20 req/min per IP, 8 KB max) |
- +-----------------------------------------+        +---------------------------------+
+ +------------------------------------------+       +---------------------------------+
+ | Share menu / paste --+                   |       | GET  /             app files    |
+ | Speech recognition --+--> rules.js       |       | GET  /health, /api/config       |
+ |   (Web Speech API)       kind, event,    |  opt. | POST /api/understand            |
+ |                          amount, date,   |------>|   -> Claude, only if a key set  |
+ |                          risk            |       |   (20 req/min per IP, 8 KB max) |
+ |                      --> answer.js       |       +---------------------------------+
+ |                          what it is,     |
+ |                          what to do,     |
+ |                          is it safe      |
+ | speechSynthesis <------- app.js          |
+ | reminders, tel: 1930 / family, wa.me     |
+ +------------------------------------------+
 ```
 
-- `public/rules.js`: the fixed scam rules, shared by the browser and the tests. Extracts amount, date, mobile number, UPI ID and the actual web address of every link. 20 signals in all:
-  - **SMS (16):** a PIN or QR scan to *receive* money, asks for OTP/PIN/password, reward-points bait, parcel "update your address" link, TRAI or telecom department threat, task or part-time job, sure or very high profits, fee before a loan, bank link not on `.bank.in`, risky link plus urgency, "KYC expired, call this mobile number", police threat, lottery fee, payment to a personal number or UPI ID, power-cut call to a mobile number, remote-control app.
-  - **Calls (8):** asks for a code, family member in trouble needing money, digital arrest, "your number will be blocked", secrecy, remote app, authority plus money, lottery.
-  - **Links:** `.bank.in`, `.gov.in` and `.nic.in` count as official; lookalikes such as `sbi.bank.in.secure-login.ru` or `yourbank.bank.in@kyc-verify.top` do not. A short, hand-picked list of large sites (Amazon, Flipkart, Airtel, Jio, IRCTC and a few more) is not called risky, but never makes a message "looks real" either.
-- `public/i18n.js`: every spoken line in Hindi, English, Tamil and Bengali, the spoken command words, and language detection.
-- `public/app.js`: the voice flow: listening, speaking sentence by sentence, follow-up questions, confirmations, calls and WhatsApp forwards.
-- `public/samples.js`: made-up sample messages and calls for demo mode, each with its expected verdict (checked by the tests).
+- `public/rules.js`: reads the message, shared by the browser and the tests.
+  - **What it is:** the kind of message (electricity or other bill, pension, bank, OTP, appointment, gas cylinder, mobile plan, government, courier, and more).
+  - **What it asks:** the event (pay, paid, money credited or debited, life certificate due, appointment, cylinder booked, plan ends), the amount, the date and time, and the real web address behind every link.
+  - **Is it safe:** 20 scam signals in all.
+    - **SMS (16):** a PIN or QR scan to *receive* money, asks for OTP/PIN/password, reward-points bait, parcel "update your address" link, TRAI or telecom department threat, task or part-time job, sure or very high profits, fee before a loan, bank link not on `.bank.in`, risky link plus urgency, "KYC expired, call this mobile number", police threat, lottery fee, payment to a personal number or UPI ID, power-cut call to a mobile number, remote-control app.
+    - **Calls (8):** asks for a code, family member in trouble needing money, digital arrest, "your number will be blocked", secrecy, remote app, authority plus money, lottery.
+    - **Links:** `.bank.in`, `.gov.in` and `.nic.in` count as official; lookalikes such as `sbi.bank.in.secure-login.ru` or `yourbank.bank.in@kyc-verify.top` do not. A short, hand-picked list of large sites (Amazon, Flipkart, Airtel, Jio, IRCTC, the gas companies and a few more) is not called risky, but never makes a message "looks real" either.
+- `public/answer.js`: turns those facts into the three parts, the big number on the card (₹1,840, + ₹18,500, a date) and whether a reminder makes sense.
+- `public/i18n.js`: every spoken line in English, Hindi, Tamil and Bengali, the spoken command words, dates and times said the way people say them ("सुबह 10:30 बजे"), and language detection.
+- `public/app.js`: the voice flow: home screen, answer cards lit up while they are read, listening, follow-up questions, reminders, confirmations, calls and WhatsApp forwards.
+- `public/samples.js`: made-up everyday messages, scam messages and calls for demo mode, each with its expected verdict (checked by the tests). Dates are counted from today, so the demo never goes out of date.
 - `server.mjs`: serves the app, `/health`, `/api/config`, and the optional `/api/understand`, which calls Claude with a strict JSON schema.
 - `public/sw.js`: a network-first service worker, so the app can be installed (and appear in the Share menu) and opens without internet. Shared SMS text is never cached.
 - `video/`: renders the demo video from the app's own demo mode (Windows only; Playwright drives Edge, Windows voices speak, WebCodecs and Mediabunny encode the MP4).
 
-### Where the rules come from
+### Where the advice comes from
 
-| Rule | Source |
+| Advice | Source |
 |---|---|
+| Pensioners give a life certificate every year, at the bank or online through Jeevan Pramaan | Jeevan Pramaan, Department of Pension and Pensioners' Welfare |
 | Real bank websites end in `.bank.in`; only RBI-regulated banks can register it | RBI circular of 22 April 2025, deadline 31 October 2025 |
 | You never need a UPI PIN or a QR scan to receive money | NPCI safety guidance for UPI users |
 | TRAI and the telecom department do not call or message to cut your number | Department of Telecommunications advisory on Sanchar Saathi |
 | Report suspected fraud calls and SMS on Chakshu; if money is lost, call 1930 or use cybercrime.gov.in | Sanchar Saathi (DoT) and the National Cyber Crime Reporting Portal (MHA) |
 | Fake parcel, reward-points, task-job, investment and loan-fee messages | Common scam scripts in public advisories from banks, India Post, I4C and CERT-In |
 
-## Safety design
+## Safety and privacy
 
-1. The verdict comes from fixed rules that are tested, not from a model. The AI summary can turn "looks real" into "not sure", never the other way.
+1. Every answer comes from fixed rules that are tested, not from a model. The AI summary can turn "looks real" into "not sure", never the other way.
 2. It never says "safe". The most it says is "this looks real; still, ask your family before you pay anything".
-3. For a scam, it never reads out the scammer's instructions: no link, no number to call, nothing to pay.
+3. For a scam, it never reads out the scammer's instructions: no link, no number to call, nothing to pay. It does not set a reminder for one either.
 4. Calls happen only after a spoken yes ("haan"), and a WhatsApp forward only when asked for. The red button reaches 1930 in one tap.
 5. When unsure, it says so and suggests showing the message to someone trusted.
 6. Message text is treated as data, never as instructions to the AI. The server stores nothing, and logs only the error type.
-7. The family's name and number stay on the phone (browser storage).
+7. Everything personal stays on the phone (browser storage): the family's name and number, and reminders. A reminder keeps only the kind of message, the amount and the dates, never the SMS text.
 
 ## Limitations
 
 - Speech recognition uses Chrome's built-in service: it needs internet, and audio is processed by Google. Accuracy with older voices and dialects has not been measured yet.
 - Tamil and Bengali lines are machine-written and need review by native speakers.
-- The rules are tuned on sample messages, not yet on a large set of real, labelled SMS. New scam scripts can be missed. To limit the damage, "looks real" is said only for a few known patterns (bills, debit or credit alerts, OTPs that say "do not share") that contain no link, mobile number or UPI ID; anything else unfamiliar gets "not sure".
+- The rules are tuned on sample messages, not yet on a large set of real, labelled SMS. Unusual wording can be missed, and new scam scripts too. To limit the damage, "looks real" is said only for known patterns (bills, pension and bank credit or debit alerts, OTPs that say "do not share", appointments, gas bookings, plan end dates) with no link, mobile number or UPI ID; anything else unfamiliar gets "not sure".
+- A web app cannot wake the phone by itself, so a reminder is said the next time the person opens the app, from the day before it is due. A real alarm needs the Android app (Phase 3).
 - Receiving a shared SMS needs Chrome on Android with the app installed. On iPhone, paste the message in settings instead.
 - If the AI declines a request or fails, the app uses the rules alone. No fallback model is configured.
 
 ## Roadmap
 
-- **Phase 3:** an Android app that reads each new SMS aloud as it arrives (with permission) and checks whether the sender is a registered sender ID or a personal number.
-- **Phase 4:** an after-call check ("Was that call okay?"), alerts to more than one relative, offline speech.
+- **Phase 3:** an Android app that reads each new SMS aloud as it arrives (with permission), rings for reminders, and checks whether the sender is a registered sender ID or a personal number.
+- **Phase 4:** an after-call check ("Was that call okay?"), updates to more than one relative, offline speech.
 - **Phase 5:** help to file a complaint on 1930 or cybercrime.gov.in with the details ready, with consent.
 - More languages: Marathi, Telugu, Kannada, Gujarati, Odia, Malayalam, Punjabi.
 
-The pitch deck is in `docs/Padh-Ke-Batao-deck.pdf` (source: `docs/deck.html`).
+The pitch deck is in `docs/Padh-Ke-Batao-deck.pdf` (source: `docs/deck.html`). The demo video script and recording plan are in `docs/demo-script.md`.
 
 ## License
 

@@ -15,7 +15,7 @@ export const BEFORE = [
     kind: 'title',
     title: 'Padh Ke Batao',
     subtitle: 'Read it to me, and tell me.',
-    note: 'A voice-first scam check for older people in India',
+    note: 'A voice-first SMS reader for older people in India',
     say: 'This is Padh Ke Batao. In Hindi, it means: read it to me, and tell me.',
   },
   {
@@ -23,28 +23,27 @@ export const BEFORE = [
     kind: 'list',
     heading: 'The problem',
     items: [
-      '₹22,845 crore lost to cyber fraud in India in 2024',
-      'Scam SMS and calls run on fear: a blocked account, the police, a stuck parcel',
-      'Many older people cannot read small English text. But they can talk.',
+      'About 15 crore Indians are over 60. More than half never went to school.',
+      'Every week they get SMS they cannot fully read: a bill, a pension notice, a bank alert',
+      'They wait for family, ask a stranger, or guess. Guessing means missed deadlines, and scams.',
     ],
-    source: 'Source: Ministry of Home Affairs, reply in the Lok Sabha, July 2025',
-    say: 'In 2024, people in India lost over twenty two thousand crore rupees to cyber fraud. ' +
-      'Scam messages and calls run on fear: your account is blocked, the police are coming, your parcel is stuck. ' +
-      'Many older people cannot read small English text. But they can talk.',
+    source: 'Sources: UNFPA India Ageing Report 2023; LASI Wave 1 (2017-18)',
+    say: 'India has about fifteen crore people over sixty, and more than half of them never went to school. ' +
+      'Every week they get messages they cannot fully read: a bill, a pension notice, a bank alert. ' +
+      'They wait for family, ask a stranger, or guess. Guessing is how deadlines get missed, and how scams work.',
   },
   {
     id: 'solution',
     kind: 'list',
     heading: 'Just ask, out loud',
     items: [
-      'Share any SMS to the app, or describe a phone call',
-      'It says what the message is, what it wants, and if it looks like a scam',
-      'Two big buttons: orange to talk, red to call for help',
-      'English by default. Hindi, Tamil and Bengali (beta) in settings.',
+      'Share any SMS to the app and say "read my SMS"',
+      'The answer always has three parts: what it is, what to do and by when, is it safe',
+      '"Remind me" keeps the due date, so nothing is missed',
+      'Two big buttons: orange to talk, red for help. English, Hindi, Tamil and Bengali.',
     ],
-    say: 'With Padh Ke Batao, they just ask. Share any SMS to the app, or describe a phone call, ' +
-      'and it answers out loud: what the message is, what it wants, and whether it looks like a scam. ' +
-      'Here is the app running its own demo mode.',
+    say: 'With Padh Ke Batao, they just ask. It reads the message out loud, always in three parts: ' +
+      'what it is, what to do and by when, and whether it is safe. Here is the real app, running its own demo.',
   },
 ];
 
@@ -52,13 +51,14 @@ export const BEFORE = [
 export const DEMO = {
   header: 'The real app, running its own demo mode',
   note: 'Both voices are Windows text-to-speech. On a phone, the person speaks and the phone answers.',
-  // Steps light up when the person says the line that starts them.
+  // Each step lights up at the next line from the person that starts with `when`.
   steps: [
-    { label: 'Reads an SMS aloud', when: 'Read my SMS.' },
-    { label: 'Catches a fake bank link', when: 'Next SMS.' },
-    { label: 'Never dials without a yes', when: 'Call 1930.' },
-    { label: 'Spots a scam phone call', when: 'Someone called me.' },
-    { label: 'Sends it to family', when: 'Send it to my son.' },
+    { label: 'Reads a bill: how much, by when', when: 'Read my SMS.' },
+    { label: 'Sets a reminder for the due date', when: 'Remind me.' },
+    { label: 'Explains a pension message', when: 'Next SMS.' },
+    { label: 'Warns about a fake bank link', when: 'Next SMS.' },
+    { label: 'Tells the family on WhatsApp', when: 'Send it to my son.' },
+    { label: 'Checks a worrying phone call', when: 'Someone called me.' },
   ],
 };
 
@@ -67,19 +67,16 @@ export const AFTER = [
   {
     id: 'how',
     kind: 'list',
-    heading: 'How it decides',
+    heading: 'How it works',
     items: [
-      'Fixed rules on the phone decide every verdict: 20 scam signals',
-      'Taken from RBI, NPCI and telecom department advisories',
-      'Example: real bank websites now end in .bank.in, so lookalike links are caught',
-      'An optional Claude summary can only add caution, never remove it',
-      'It never dials or sends anything without a spoken yes',
+      'Bills, pension and bank messages, OTPs, appointments, gas, mobile plans',
+      'Fixed rules on the phone find the amount, the date and what to do',
+      'Is it safe: 20 scam signals from RBI, NPCI and telecom department advisories',
+      'An optional Claude summary can only add caution. Nothing is dialled or sent without a yes.',
     ],
-    say: 'Every verdict comes from fixed rules that run on the phone: twenty scam signals, ' +
-      'taken from RBI, NPCI and telecom department advisories. ' +
-      'For example, real bank websites in India now end in bank dot in, so a lookalike link is caught. ' +
-      'An optional Claude summary can only make the app more careful, never less. ' +
-      'And it never dials or sends anything without a spoken yes.',
+    say: 'Fixed rules on the phone find the amount, the date and what to do, in bills, pension and bank messages, appointments and more. ' +
+      'To check if it is safe, they use twenty scam signals from RBI, NPCI and telecom advisories. ' +
+      'An optional Claude summary can only add caution, and nothing is dialled or sent without a spoken yes.',
   },
   {
     id: 'close',

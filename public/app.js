@@ -1,11 +1,16 @@
-/* Padh Ke Batao: the voice flow. Phase 1 = SMS, Phase 2 = phone calls. */
+/*
+ * Padh Ke Batao: the voice flow.
+ * Phase 1: an SMS is read out loud and explained in three parts (what it is, what to do
+ * and by when, is it safe). Phase 2: the person describes a phone call that worried them.
+ */
 (() => {
   'use strict';
-  const R = window.PKB_RULES, I = window.PKB_I18N, SAMPLES = window.PKB_SAMPLES;
+  const R = window.PKB_RULES, I = window.PKB_I18N, A = window.PKB_ANSWER, SAMPLES = window.PKB_SAMPLES;
   const W = I.WORDS;
   const $ = (id) => document.getElementById(id);
+  const DAY = 86400000;
 
-  // ---------- Settings (per device, set up by the family) ----------
+  // ---------- Settings and reminders (stored on this phone only) ----------
   const store = {
     get(k, d) { try { const v = localStorage.getItem('pkb.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('pkb.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
@@ -15,37 +20,140 @@
   const S = {
     lang: settings.lang,
     gen: 0,            // bumps on every new action; older async steps stop
-    current: null,     // { mode, text, analysis, fields, lines }
-    awaiting: null,    // 'followup' | 'scamChoice' | 'confirm' | 'callq'
+    current: null,     // { mode, text, analysis, fields, ans, lines }
+    awaiting: null,    // 'followup' | 'scamChoice' | 'confirm' | 'callq' | 'callStory'
     confirm: null,     // '1930' | 'family'
     call: null,        // { story, answers, questions, q, asked }
     pendingShared: null,
     sampleIdx: 0,
-    callIdx: 0,
     llm: false,
     hintGiven: false,
+    announced: false,
     rec: null,
+    // Reminders keep only the kind, amount and dates: never the message text.
+    reminders: (store.get('reminders', []) || []).filter((r) => r && r.due),
   };
   const t = () => I.T[S.lang] || I.T.en;
+  const fmt = () => ({ date: (d) => I.formatDate(d, S.lang), time: (x) => I.formatTime(x, S.lang) });
+  const money = (n) => Number(n).toLocaleString('en-IN');
+  const digits = (s) => String(s || '').replace(/[^\d+]/g, '');
+  const familyName = () => settings.familyName || t().ui.family;
 
   // ---------- Screen ----------
-  function setState(s) { document.body.dataset.state = s; }
+  function setState(s) {
+    document.body.dataset.state = s;
+    const u = t().ui, live = $('live');
+    const text = { listening: u.listening, speaking: u.speaking, thinking: u.thinking }[s] || '';
+    live.textContent = text;
+    live.hidden = !text;
+  }
   function setCaption(text) { $('caption').textContent = text || ''; }
   function setHeard(text) { $('heard').textContent = text ? `“${text}”` : ''; }
-  function setKey(main, sub, tone) {
-    const k = $('key');
-    k.textContent = main || '';
-    k.className = 'key' + (tone ? ' ' + tone : '');
-    $('keySub').textContent = sub || '';
+  function showPending(on) {
+    $('pending').hidden = !on;
+    $('tileSms').classList.toggle('has-sms', !!on);
   }
-  function showPending(on) { $('pending').hidden = !on; }
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { el.hidden = true; }, 3500);
+  }
+
+  // Every label follows the language the person is speaking.
+  function applyLabels() {
+    const u = t().ui;
+    document.documentElement.lang = S.lang;
+    $('hello').textContent = u.hello;
+    $('tagline').textContent = u.tagline;
+    $('tileSmsLabel').textContent = u.readSms;
+    $('tileCallLabel').textContent = u.callWorry;
+    $('pending').textContent = u.newSms;
+    $('upcomingTitle').textContent = u.comingUp;
+    $('lblWhat').textContent = u.what;
+    $('lblTodo').textContent = u.todo;
+    $('lblSafe').textContent = u.safe;
+    $('micLabel').textContent = u.talk;
+    $('helpLabel').textContent = u.help;
+    $('mic').setAttribute('aria-label', u.talk);
+    $('help').setAttribute('aria-label', u.help);
+    $('cyberLabel').textContent = u.cyber;
+    $('famLabel').textContent = u.callFamily;
+    $('backLabel').textContent = u.home;
+  }
   function applySettings() {
     document.body.classList.toggle('no-captions', !settings.captions);
-    document.documentElement.lang = settings.lang;
-    $('callFamily').textContent = settings.familyName ? '👪 ' + settings.familyName : '👪';
-    $('callFamily').href = settings.familyNumber ? 'tel:' + digits(settings.familyNumber) : '#';
+    $('famName').textContent = settings.familyName ? '👪 ' + settings.familyName : '👪';
+    $('callFamily').href = settings.familyNumber && settings.familyNumber !== 'demo' ? 'tel:' + digits(settings.familyNumber) : '#';
+    applyLabels();
   }
-  const digits = (s) => String(s || '').replace(/[^\d+]/g, '');
+
+  function showHome() {
+    $('answer').hidden = true;
+    $('home').hidden = false;
+    document.body.classList.remove('answering');
+    renderUpcoming();
+  }
+
+  // The answer: three cards, filled from the rules (and the optional AI summary).
+  function showAnswer(ans, source) {
+    const u = t().ui;
+    applyLabels();
+    $('home').hidden = true;
+    document.body.classList.add('answering');
+    const box = $('answer');
+    box.hidden = false;
+    box.classList.toggle('waiting', !ans);
+    $('sourceLabel').textContent = source.mode === 'sms' ? u.message : u.youSaid;
+    $('sourcePeek').textContent = source.text;
+    $('sourceText').textContent = source.text;
+    $('source').open = false;
+    document.querySelectorAll('.part.speaking').forEach((e) => e.classList.remove('speaking'));
+    if (!ans) return;
+    $('txtWhat').textContent = ans.what;
+    $('txtTodo').textContent = ans.todo || '';
+    const big = $('bigTodo');
+    big.textContent = ans.big || '';
+    big.hidden = !ans.big;
+    big.className = 'big' + (ans.bigTone ? ' ' + ans.bigTone : '');
+    const when = $('whenTodo');
+    const f = S.current && S.current.analysis && S.current.analysis.facts;
+    const rel = ans.remind && f && f.date ? relDay(daysUntil(dueDate(f.date))) : '';
+    when.textContent = [ans.sub, rel].filter(Boolean).join(' · ');
+    when.hidden = !when.textContent;
+    $('verdict').textContent = { real: '✓ ' + u.real, scam: '⚠ ' + u.scam, unsure: '? ' + u.unsure }[ans.tone];
+    $('partSafe').dataset.tone = ans.tone;
+    $('txtSafe').textContent = ans.safe;
+    renderChips(ans);
+    $('stage').scrollTop = 0;
+  }
+
+  // Big buttons that do what the voice commands do, for anyone who cannot or would rather not speak.
+  function renderChips(ans) {
+    const u = t().ui, box = $('chips');
+    box.textContent = '';
+    const add = (icon, label, fn, cls) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (cls ? ' ' + cls : '');
+      const i = document.createElement('span');
+      i.setAttribute('aria-hidden', 'true');
+      i.textContent = icon;
+      b.append(i, label);
+      b.addEventListener('click', () => { if (demo.on) return; stopAll(); fn(); });
+      box.appendChild(b);
+    };
+    if (ans.tone === 'scam') {
+      add('☎', u.call1930, () => askConfirm('1930'), 'danger');
+      add('👪', u.send(familyName()), sendToFamily);
+      add('🔁', u.repeat, repeat);
+    } else {
+      add('🔁', u.repeat, repeat);
+      if (ans.remind) add('⏰', u.remind, remindMe);
+      add('👪', u.send(familyName()), sendToFamily);
+    }
+  }
 
   // ---------- Speaking ----------
   let voices = [];
@@ -71,18 +179,39 @@
       speechSynthesis.speak(u);
     });
   }
-  // Speaks sentence by sentence (Chrome cuts long utterances). Resolves false if interrupted.
-  async function speak(lines, opts = {}) {
+
+  // Items are plain lines (shown as the caption) or { text, el } for an answer card,
+  // which lights up while it is read. Spoken sentence by sentence (Chrome cuts long
+  // utterances). Resolves false if something newer interrupted it.
+  async function speak(items, opts = {}) {
     const g = S.gen;
-    const text = [].concat(lines).filter(Boolean).join(' ');
-    setCaption(text);
+    const parts = [];
+    for (const it of [].concat(items)) {
+      if (!it) continue;
+      if (typeof it === 'string') {
+        const last = parts[parts.length - 1];
+        if (last && !last.el) last.text += ' ' + it; else parts.push({ text: it, el: null });
+      } else if (it.text) parts.push(it);
+    }
     setState('speaking');
     try { speechSynthesis.cancel(); } catch { /* none */ }
-    const parts = text.split(/(?<=[.!?।])\s+/).filter(Boolean);
+    const unlight = () => document.querySelectorAll('.part.speaking').forEach((e) => e.classList.remove('speaking'));
+    const show = (el) => { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* old browser */ } };
+    let afterCard = false;
     for (const p of parts) {
       if (g !== S.gen) return false;
-      await speakOne(p, opts.rate || 0.85);
+      unlight();
+      // A lit card is its own caption, so an older line never sits under a new answer.
+      if (p.el) { p.el.classList.add('speaking'); show(p.el); setCaption(''); afterCard = true; } else {
+        setCaption(p.text);
+        if (afterCard && !$('answer').hidden) show($('chips')); // after the answer: the buttons for what next
+      }
+      for (const s of p.text.split(/(?<=[.!?।])\s+/).filter(Boolean)) {
+        if (g !== S.gen) return false;
+        await speakOne(s, opts.rate || 0.85);
+      }
     }
+    unlight();
     if (g === S.gen) setState('idle');
     return g === S.gen;
   }
@@ -119,10 +248,10 @@
   }
 
   // Ask a question out loud, then listen once and handle the answer.
-  async function sayThenListen(lines, awaiting, ms = 10000) {
+  async function sayThenListen(items, awaiting, ms = 10000) {
     S.awaiting = awaiting;
     const g = S.gen;
-    if (!(await speak(lines))) return;
+    if (!(await speak(items))) return;
     if (!getSR() || g !== S.gen) return;
     const heard = await listen(ms);
     if (g !== S.gen) return;
@@ -147,63 +276,134 @@
   }
 
   // ---------- Phase 1: SMS ----------
-  // The AI can only make the app more careful, never less.
-  const aiWorried = (f) => !!(f && ((f.scam_signals && f.scam_signals.length) || f.confidence === 'low'));
-
-  function smsLines(a, f) {
-    const tt = t(), facts = a.facts;
-    const what = (f && f.summary_one_line) || tt.whatItIs(tt.kinds[facts.kind] || tt.kinds.other);
-    let todo;
-    if (a.risk === 'high') todo = facts.amount ? tt.mentionsAmount(facts.amount) : null; // never repeat a scammer's instructions
-    else if (facts.kind === 'otp') todo = tt.otpLine;
-    else if (f && f.action_needed) todo = f.action_needed;
-    else if (facts.amount && facts.date) todo = tt.payBy(facts.amount, I.formatDate(facts.date, S.lang));
-    else if (facts.amount) todo = tt.mentionsAmount(facts.amount);
-    else todo = tt.noAction;
-
-    let risk;
-    if (a.risk === 'high') risk = [facts.hasLink ? tt.high : tt.highNoLink, tt.reasons[a.signals[0]]].filter(Boolean).join(' ');
-    else if (a.risk === 'low' && !aiWorried(f)) risk = tt.low;
-    else risk = tt.unknown;
-    return [what, todo, risk].filter(Boolean);
-  }
-
-  function showVerdict(a) {
-    const f = a.facts || {};
-    if (a.risk === 'high') return setKey('⚠ 1930', '', 'danger');
-    const sub = f.date ? I.formatDate(f.date, S.lang) : '';
-    if (f.amount) return setKey('₹' + Number(f.amount).toLocaleString('en-IN'), sub, a.risk === 'low' ? 'ok' : '');
-    setKey(a.risk === 'low' ? '✓' : '?', sub, a.risk === 'low' ? 'ok' : '');
-  }
+  const cardParts = (ans) => [
+    { text: ans.what, el: $('partWhat') },
+    { text: ans.todo, el: $('partTodo') },
+    { text: ans.safe, el: $('partSafe') },
+  ];
 
   async function checkSms(text, opts = {}) {
     const g = ++S.gen;
     showPending(false);
     const analysis = R.analyzeSms(text);
-    showVerdict(analysis);
     const fields = await understand({ mode: 'sms', text, lang: S.lang, question: opts.question || '' });
     if (g !== S.gen) return;
-    const lines = smsLines(analysis, fields);
-    // If the AI saw warning signs the rules missed, the screen must not stay green.
-    if (analysis.risk === 'low' && aiWorried(fields)) showVerdict(Object.assign({}, analysis, { risk: 'unknown' }));
-    S.current = { mode: 'sms', text, analysis, fields, lines };
-    const intro = opts.question ? [] : [opts.demo ? t().demoLoaded : t().smsIntro];
-    if (analysis.risk === 'high') return sayThenListen(intro.concat(lines, t().scamOffer), 'scamChoice');
-    return followUp(intro.concat(lines));
+    const ans = A.sms(analysis, t(), fmt(), fields);
+    S.current = { mode: 'sms', text, analysis, fields, ans, lines: ans.lines };
+    showAnswer(ans, { mode: 'sms', text });
+    const intro = opts.question || demo.on ? [] : [opts.demo ? t().demoLoaded : t().smsIntro];
+    const body = intro.concat(cardParts(ans));
+    if (ans.tone === 'scam') return sayThenListen(body.concat(t().scamOffer), 'scamChoice');
+    return followUp(body, ans);
   }
 
-  function loadSample() {
+  function readSms() {
+    if (S.pendingShared) { const s = S.pendingShared; S.pendingShared = null; return checkSms(s); }
     if (!settings.demo) return speak(t().noSms);
     const s = SAMPLES.sms[S.sampleIdx % SAMPLES.sms.length];
     S.sampleIdx++;
     return checkSms(s.text, { demo: true });
   }
 
+  // ---------- Reminders ("what to do, by when") ----------
+  function today0() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  // Messages give a day and month; the year is the next one that makes sense.
+  function dueDate(date) {
+    const now = today0();
+    let d = new Date(now.getFullYear(), date.month - 1, date.day);
+    if (d < new Date(now.getTime() - 60 * DAY)) d = new Date(now.getFullYear() + 1, date.month - 1, date.day);
+    return d;
+  }
+  const daysUntil = (d) => Math.round((d - today0()) / DAY);
+  const dayKey = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const dm = (d) => ({ day: d.getDate(), month: d.getMonth() + 1 });
+  function relDay(n) {
+    const u = t().ui;
+    return n === 0 ? u.today : n === 1 ? u.tomorrow : n === -1 ? u.yesterday : n > 1 ? u.inDays(n) : u.daysAgo(-n);
+  }
+  const ICONS = { electricity: '⚡', bill: '🧾', gas: '🔥', recharge: '📱', pension: '🏦', appointment: '🩺', bank: '🏦', government: '🏛', other: '🗓' };
+
+  // The spoken "what to do" for a reminder, rebuilt in today's language from the stored facts.
+  function reminderTodo(r) {
+    const facts = { kind: r.kind, event: r.event, amount: r.amount, date: dm(fromKey(r.due)), time: r.time || null, hasLink: false };
+    return A.sms({ risk: 'low', signals: [], facts }, t(), fmt(), null).todo;
+  }
+  function saveReminders() { if (!demo.on) store.set('reminders', S.reminders); }
+
+  function remindMe() {
+    S.awaiting = null;
+    const c = S.current;
+    if (!c || c.mode !== 'sms' || !c.analysis.facts.date) return followUp([t().noRemindDate]);
+    if (c.analysis.risk === 'high') return speak(t().noRemindScam);
+    const f = c.analysis.facts;
+    const due = dueDate(f.date);
+    if (daysUntil(due) < 0) return followUp([t().datePassed]);
+    const on = new Date(Math.max(due.getTime() - DAY, today0().getTime()));
+    const item = { id: Date.now(), kind: f.kind, event: f.event, amount: f.amount || null, time: f.time || null, due: dayKey(due) };
+    S.reminders = S.reminders.filter((r) => !(r.due === item.due && r.kind === item.kind)).concat(item);
+    saveReminders();
+    const when = I.formatDate(dm(on), S.lang);
+    toast('⏰ ' + t().ui.reminderSet + ': ' + when);
+    return followUp([t().reminderSet(when)]);
+  }
+
+  function renderUpcoming() {
+    S.reminders = S.reminders.filter((r) => daysUntil(fromKey(r.due)) >= -3); // drop old ones
+    const list = $('upcomingList');
+    list.textContent = '';
+    const items = S.reminders.slice().sort((a, b) => a.due.localeCompare(b.due));
+    $('upcoming').hidden = !items.length;
+    for (const r of items) {
+      const d = fromKey(r.due), n = daysUntil(d);
+      const title = t().titles[r.kind] || t().titles.other;
+      const li = document.createElement('li');
+      li.className = 'up' + (n <= 1 ? ' soon' : '');
+      const ico = document.createElement('span');
+      ico.className = 'up-ico';
+      ico.setAttribute('aria-hidden', 'true');
+      ico.textContent = ICONS[r.kind] || ICONS.other;
+      const body = document.createElement('div');
+      body.className = 'up-body';
+      const strong = document.createElement('strong');
+      strong.textContent = title;
+      const meta = document.createElement('span');
+      meta.textContent = [r.amount ? '₹' + money(r.amount) : null, I.formatDate(dm(d), S.lang)].filter(Boolean).join(' · ') + ' · ';
+      const rel = document.createElement('b');
+      rel.className = 'up-when';
+      rel.textContent = relDay(n);
+      meta.appendChild(rel);
+      body.append(strong, meta);
+      const round = (icon, label, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'round'; b.textContent = icon; b.setAttribute('aria-label', label + ': ' + title);
+        b.addEventListener('click', fn);
+        return b;
+      };
+      li.append(ico, body,
+        round('🔊', t().ui.hear, () => { stopAll(); speak(t().reminderDue(title, reminderTodo(r))); }),
+        round('✓', t().ui.done, () => { S.reminders = S.reminders.filter((x) => x.id !== r.id); saveReminders(); renderUpcoming(); }));
+      list.appendChild(li);
+    }
+  }
+
+  // On the first tap of the day, anything due today or tomorrow is said out loud first.
+  async function announceDue() {
+    if (S.announced || demo.on) return;
+    S.announced = true;
+    const due = S.reminders.filter((r) => { const n = daysUntil(fromKey(r.due)); return n >= 0 && n <= 1; });
+    if (!due.length) return;
+    await speak(due.map((r) => t().reminderDue(t().titles[r.kind] || t().titles.other, reminderTodo(r))));
+  }
+
   // ---------- Phase 2: phone calls ----------
+  function askCallStory() { return sayThenListen(t().askCallStory, 'callStory', 15000); }
+
   async function startCall(story) {
     const g = ++S.gen;
     S.call = { story, answers: {}, asked: 0 };
-    setKey('?', '');
+    S.current = null;
+    showAnswer(null, { mode: 'call', text: story });
     const analysis = R.analyzeCall(story);
     if (analysis.risk === 'high') return callVerdict(analysis, g);
     S.call.questions = analysis.questions;
@@ -235,36 +435,26 @@
     S.awaiting = null;
     const fields = await understand({ mode: 'call', text: S.call.story, lang: S.lang });
     if (g !== S.gen) return;
-    const tt = t();
-    let lines;
-    if (a.risk === 'high') {
-      setKey('⚠ 1930', '', 'danger');
-      lines = [tt.callHigh, tt.reasons[a.signals[0]], tt.callHangUp];
-    } else if (a.risk === 'low') {
-      setKey('✓', '', 'ok');
-      lines = [fields && fields.summary_one_line, tt.callLow];
-    } else {
-      setKey('?', '');
-      lines = [fields && fields.summary_one_line, tt.unknown];
-    }
-    lines = lines.filter(Boolean);
-    S.current = { mode: 'call', text: S.call.story, analysis: a, fields, lines };
-    if (a.risk === 'high') return sayThenListen(lines.concat(tt.scamOffer), 'scamChoice');
-    return followUp(lines);
+    const ans = A.call(a, t(), fields);
+    S.current = { mode: 'call', text: S.call.story, analysis: a, fields, ans, lines: ans.lines };
+    showAnswer(ans, { mode: 'call', text: S.call.story });
+    if (ans.tone === 'scam') return sayThenListen(cardParts(ans).concat(t().scamOffer), 'scamChoice');
+    return followUp(cardParts(ans), ans);
   }
 
   // ---------- Both phases: follow-ups, calls for help, family ----------
-  function followUp(lines) {
-    const extra = S.hintGiven ? [] : [t().followHint];
-    S.hintGiven = true;
-    return sayThenListen([].concat(lines, extra), 'followup');
+  function followUp(items, ans) {
+    const extra = [];
+    if (ans && ans.remind) extra.push(t().remindHint);
+    if (!S.hintGiven) { extra.push(t().followHint); S.hintGiven = true; }
+    return sayThenListen([].concat(items, extra), 'followup');
   }
 
   function askConfirm(target) {
     if (target === 'family' && !settings.familyNumber) { S.awaiting = null; return speak(t().noFamily); }
     S.confirm = target;
     S.confirmRetried = false;
-    const line = target === '1930' ? t().confirm1930 : t().confirmFamily(settings.familyName || 'family');
+    const line = target === '1930' ? t().confirm1930 : t().confirmFamily(familyName());
     return sayThenListen(line, 'confirm');
   }
 
@@ -279,7 +469,7 @@
     }
     if (W.no.test(' ' + low + ' ') || S.confirmRetried) { S.awaiting = null; return speak(t().ok); }
     S.confirmRetried = true;
-    return sayThenListen(target === '1930' ? t().confirm1930 : t().confirmFamily(settings.familyName || 'family'), 'confirm');
+    return sayThenListen(target === '1930' ? t().confirm1930 : t().confirmFamily(familyName()), 'confirm');
   }
 
   function sendToFamily() {
@@ -300,9 +490,10 @@
   function repeat() {
     if (!S.current) return speak(t().notUnderstood);
     const amt = S.current.analysis.facts && S.current.analysis.facts.amount;
-    const spelled = amt ? String(Math.round(amt)).split('').join(' ') : null;
-    const lines = S.current.lines.concat(spelled ? [spelled + '.'] : []);
-    return sayThenListen(lines, S.current.analysis.risk === 'high' ? 'scamChoice' : 'followup');
+    const spelled = amt && S.current.ans.tone !== 'scam' ? String(Math.round(amt)).split('').join(' ') + '.' : null;
+    const items = cardParts(S.current.ans).concat(spelled ? [spelled] : []);
+    if (S.current.ans.tone === 'scam') return sayThenListen(items.concat(t().scamOffer), 'scamChoice');
+    return sayThenListen(items, 'followup');
   }
 
   function answerAmount() {
@@ -315,11 +506,13 @@
   async function handle(text) {
     setHeard(text);
     S.lang = I.detectLang(text, settings.lang);
+    applyLabels();
     const low = ' ' + I.clean(text).trim() + ' ';
     const awaiting = S.awaiting;
     const isStory = R.looksLikeCallStory(text);
 
-    if (W.stop.test(low)) { S.awaiting = null; S.call = null; setKey(''); return speak(t().ok); }
+    if (W.stop.test(low)) { S.awaiting = null; S.call = null; return speak(t().ok); }
+    if (awaiting === 'callStory') { S.awaiting = null; return startCall(text); }
     if (awaiting === 'confirm' && !isStory) return onConfirm(low);
     if (awaiting === 'callq' && !isStory) return onCallAnswer(low);
     if (awaiting === 'scamChoice') {
@@ -333,14 +526,15 @@
     if (W.helpline.test(low)) return askConfirm('1930');
     if (W.family.test(low) && W.send.test(low)) return sendToFamily();
     if (W.repeat.test(low)) return repeat();
+    // "A call worried me" / "phone aaya tha": ask what was said before judging anything.
+    if (W.callAbout.test(low) && text.trim().split(/\s+/).length <= 6 && R.analyzeCall(text).risk !== 'high') return askCallStory();
     if (isStory) return startCall(text);
+    if (W.remind.test(low)) return remindMe();
     if (W.amount.test(low) && S.current) return answerAmount();
     if (W.where.test(low) && S.current) return followUp([t().wherePay]);
     if (W.family.test(low)) return askConfirm('family');
-    if (W.sms.test(low) || W.next.test(low)) {
-      if (S.pendingShared) { const s = S.pendingShared; S.pendingShared = null; return checkSms(s); }
-      return loadSample();
-    }
+    if (W.sms.test(low) || W.next.test(low)) return readSms();
+    if (W.callAbout.test(low)) return askCallStory();
     if (S.current && S.current.mode === 'sms' && S.llm) return checkSms(S.current.text, { question: text });
     return speak(t().notUnderstood);
   }
@@ -353,7 +547,8 @@
     const context = S.awaiting;                           // keep the question being asked, if any
     const interrupted = st === 'speaking';
     if (interrupted) stopAll();                           // tap while it talks = interrupt and answer
-    if (S.pendingShared && !context) { const s = S.pendingShared; S.pendingShared = null; setHeard(''); return checkSms(s); }
+    if (!interrupted && !context) await announceDue();
+    if (S.pendingShared && !context) { setHeard(''); return readSms(); }
     if (!getSR()) return speak(t().noMic);
     S.awaiting = context;
     const g = ++S.gen;
@@ -361,6 +556,16 @@
     if (g !== S.gen) return;
     if (!heard) return interrupted ? undefined : speak(t().didntHear);
     return handle(heard);
+  }
+
+  async function tilePressed(which) {
+    if (demo.on) return;
+    stopAll();
+    S.lang = settings.lang;
+    applyLabels();
+    setHeard('');
+    await announceDue();
+    return which === 'sms' ? readSms() : askCallStory();
   }
 
   function helpPressed() {
@@ -377,14 +582,12 @@
   // flow runs end to end. Nothing is dialled or sent, and saved settings are not changed.
   const DEMO_LINES = {
     en: [
-      'Read my SMS.', 'How much is it?', 'Next SMS.', 'Call 1930.', 'No.',
-      'Someone called me. He said he is from the CBI, a parcel in my name has drugs, stay on video call and pay a fine or you will be arrested.',
-      'Send it to my son.',
+      'Read my SMS.', 'Remind me.', 'Next SMS.', 'Next SMS.', 'Send it to my son.',
+      'Someone called me. He said he is from my bank and asked for the OTP on my phone.',
     ],
     hi: [
-      'एसएमएस पढ़ो।', 'कितना पैसा है?', 'अगला एसएमएस।', '1930 को फ़ोन करो।', 'नहीं।',
-      'एक आदमी ने फ़ोन किया, बोला सीबीआई से हूँ, आपके पार्सल में ड्रग्स मिले हैं, वीडियो कॉल पे रहो और पैसे भेजो वरना गिरफ़्तार होगे।',
-      'बेटे को भेजो।',
+      'एसएमएस पढ़ो।', 'याद दिलाना।', 'अगला एसएमएस।', 'अगला एसएमएस।', 'बेटे को भेजो।',
+      'एक आदमी का फ़ोन आया, बोला बैंक से हूँ, और मेरे फ़ोन पर आया OTP माँगा।',
     ],
   };
   const demo = { on: false, lines: [], saved: null };
@@ -437,11 +640,17 @@
     S.lang = lang;
     demo.on = true;
     demo.lines = DEMO_LINES[lang].slice();
-    demo.saved = { familyName: settings.familyName, familyNumber: settings.familyNumber, demoMode: settings.demo, sampleIdx: S.sampleIdx, hintGiven: S.hintGiven, pending: S.pendingShared };
+    demo.saved = {
+      familyName: settings.familyName, familyNumber: settings.familyNumber, demoMode: settings.demo,
+      sampleIdx: S.sampleIdx, hintGiven: S.hintGiven, pending: S.pendingShared, reminders: S.reminders.slice(),
+    };
     if (!settings.familyNumber) { settings.familyName = t().demoFamily; settings.familyNumber = 'demo'; }
     settings.demo = true;
     S.sampleIdx = 0; S.hintGiven = true; S.pendingShared = null; S.current = null;
     showPending(false);
+    setHeard('');
+    applySettings();
+    showHome();
     document.body.classList.add('demo-on');
     $('demoBtn').textContent = '■ Stop demo';
     if (await speak(t().demoIntro)) {
@@ -452,7 +661,11 @@
         if (demo.lines.length === left) break; // nothing was taken: do not spin
         left = demo.lines.length;
       }
-      if (demo.on) await speak(t().demoEnd);
+      if (demo.on) {
+        showHome(); // the reminder set during the demo shows under "Coming up"
+        setHeard('');
+        await speak(t().demoEnd);
+      }
     }
     endDemo();
   }
@@ -470,11 +683,12 @@
     if (!s) return;
     demo.saved = null;
     settings.familyName = s.familyName; settings.familyNumber = s.familyNumber; settings.demo = s.demoMode;
-    S.sampleIdx = s.sampleIdx; S.hintGiven = s.hintGiven; S.pendingShared = s.pending;
+    S.sampleIdx = s.sampleIdx; S.hintGiven = s.hintGiven; S.pendingShared = s.pending; S.reminders = s.reminders;
     showPending(!!s.pending);
     document.body.classList.remove('demo-on');
     $('demoBtn').textContent = '▶ Demo';
     applySettings();
+    if (!$('home').hidden) renderUpcoming();
   }
 
   // ---------- Setup ----------
@@ -498,6 +712,7 @@
       store.set('settings', settings);
       S.lang = settings.lang;
       applySettings();
+      if (!$('home').hidden) renderUpcoming();
     });
     $('checkPaste').addEventListener('click', () => {
       const v = $('pasteSms').value.trim();
@@ -515,27 +730,42 @@
       handle(v);
     });
     const list = $('sampleList');
-    SAMPLES.sms.concat(SAMPLES.calls).forEach((s) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = s.label;
-      b.addEventListener('click', () => {
-        dlg.close();
-        S.lang = settings.lang;
-        if (SAMPLES.calls.includes(s)) { setHeard(s.text); startCall(s.text); } else { setHeard(''); checkSms(s.text, { demo: true }); }
-      });
-      list.appendChild(b);
-    });
+    const groups = [
+      ['Everyday messages', SAMPLES.sms.filter((s) => s.group !== 'scam')],
+      ['Scam messages', SAMPLES.sms.filter((s) => s.group === 'scam')],
+      ['Phone calls (said out loud)', SAMPLES.calls],
+    ];
+    for (const [name, items] of groups) {
+      const h = document.createElement('h4');
+      h.textContent = name;
+      h.style.flexBasis = '100%';
+      list.appendChild(h);
+      for (const s of items) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = s.label;
+        b.addEventListener('click', () => {
+          dlg.close();
+          S.lang = settings.lang;
+          if (SAMPLES.calls.includes(s)) { setHeard(s.text); startCall(s.text); } else { setHeard(''); checkSms(s.text, { demo: true }); }
+        });
+        list.appendChild(b);
+      }
+    }
   }
 
   async function init() {
     applySettings();
     initSettingsDialog();
+    showHome();
     $('mic').addEventListener('click', () => (demo.on ? stopDemo() : micPressed()));
     $('help').addEventListener('click', helpPressed);
+    $('tileSms').addEventListener('click', () => tilePressed('sms'));
+    $('tileCall').addEventListener('click', () => tilePressed('call'));
     $('demoBtn').addEventListener('click', playDemo);
     $('closeHelp').addEventListener('click', () => { $('helpSheet').hidden = true; stopAll(); });
     $('callFamily').addEventListener('click', (e) => { if (!settings.familyNumber) { e.preventDefault(); speak(t().noFamily); } });
+    $('backHome').addEventListener('click', () => { if (demo.on) return; stopAll(); setCaption(''); setHeard(''); showHome(); });
 
     // An SMS shared from the phone's share menu arrives as ?text=...
     const p = new URLSearchParams(location.search);
@@ -545,7 +775,6 @@
       showPending(true);
       history.replaceState(null, '', location.pathname);
     }
-    setCaption(t().greet);
 
     try {
       const cfg = await (await fetch('api/config')).json();
@@ -559,6 +788,6 @@
   }
 
   // For automated checks and the demo video.
-  window.PKB = { handle, checkSms, startCall, playDemo, stopDemo, state: S, settings, demo };
+  window.PKB = { handle, checkSms, startCall, playDemo, stopDemo, showHome, state: S, settings, demo };
   init();
 })();

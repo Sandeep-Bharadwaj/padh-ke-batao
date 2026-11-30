@@ -1,5 +1,6 @@
 /*
- * Padh Ke Batao: fixed scam rules and fact extraction.
+ * Padh Ke Batao: reads what a message is about and what it asks for (fact extraction),
+ * and decides with fixed rules whether it looks safe.
  * Runs in the browser (window.PKB_RULES) and in Node tests (module.exports).
  * No network, no model: these rules decide the risk verdict on their own.
  */
@@ -33,6 +34,8 @@
   const KNOWN_SITES = new Set([
     'amazon.in', 'amzn.in', 'flipkart.com', 'airtel.in', 'jio.com', 'myvi.in', 'bsnl.co.in',
     'paytm.com', 'phonepe.com', 'irctc.co.in', 'licindia.in', 'sbicard.com', 'rbi.org.in', 'npci.org.in',
+    // Cooking gas companies (Indane, HP Gas, Bharatgas) send booking and payment SMS with these links.
+    'indianoil.in', 'myhpgas.in', 'hindustanpetroleum.com', 'ebharatgas.com', 'bharatpetroleum.in',
   ]);
   const SECOND_LEVEL = /^(co|org|net|gov|bank|nic|ac|edu|res|firm|gen|ind)\.in$/;
   function siteOf(host) {
@@ -71,15 +74,34 @@
     return null;
   }
 
+  // A time of day, for appointments: "10:30 AM", "5 pm", "10.30 a.m."
+  function extractTime(text) {
+    const m = String(text || '').match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i);
+    if (!m) return null;
+    const h = +m[1], min = m[2] ? +m[2] : 0;
+    if (h < 1 || h > 12 || min > 59) return null;
+    return { h, m: min, pm: /^p/i.test(m[3]) };
+  }
+
   const BANK_NAME = /\b(sbi|state bank|hdfc|icici|axis|kotak|pnb|punjab national|bank of baroda|canara|union bank|indian bank|bank of india|yes bank|idfc|indusind|federal bank|ippb)\b/;
+
+  // Everyday messages older people get, and must act on by a date.
+  const PENSION = /(pension|pensioner|life certificate|jeevan pramaa?n|पेंशन|पेन्शन|जीवन प्रमाण)/;
+  const GAS = /(\blpg\b|cylinder|indane|hp ?gas|bharat ?gas|gas (booking|refill|agency)|सिलेंडर|सिलिंडर|गैस)/;
+  const RECHARGE = /(recharge|validity|(plan|pack) (expires|expiring|expired|ends|will end|has ended)|रिचार्ज|वैलिडिटी)/;
+  const APPOINTMENT = /(appointment|\bopd\b|consultation|token (no|number)|vaccination|अपॉइंटमेंट)/;
 
   function detectKind(t) {
     if (/\b(otp|one time password|verification code)\b/.test(t)) return 'otp';
     if (/(electricity|bijli|power|vidyut|बिजली|विद्युत|units consumed|ca no|consumer no)/.test(t)) return 'electricity';
     if (/(lottery|lucky draw|prize|winner|won rs|jeeta|inaam|इनाम|लॉटरी)/.test(t)) return 'lottery';
-    if (/(pension|epfo|aadhaar|aadhar|pan card|government|sarkar|सरकार|पेंशन|आधार)/.test(t)) return 'government';
-    if (/(courier|parcel|delivery|shipment|fedex|dhl)/.test(t)) return 'courier';
+    if (PENSION.test(t)) return 'pension';
+    if (/(epfo|aadhaar|aadhar|pan card|government|sarkar|सरकार|आधार)/.test(t)) return 'government';
+    if (/(courier|parcel|delivery|shipment|fedex|dhl)/.test(t) && !GAS.test(t)) return 'courier';
     if (/(\btrai\b|telecom|\bsim\b|दूरसंचार|ट्राई|सिम)/.test(t)) return 'telecom';
+    if (RECHARGE.test(t)) return 'recharge';
+    if (GAS.test(t)) return 'gas';
+    if (APPOINTMENT.test(t)) return 'appointment';
     if (/(bank|a\/c|account|debited|credited|kyc|upi|atm|बैंक|खाता)/.test(t) || BANK_NAME.test(t)) return 'bank';
     if (/(part[- ]?time|work from home|\bjobs?\b|naukri|नौकरी|daily income|stock tips|trading|invest)/.test(t)) return 'earning';
     if (/(\bloans?\b|लोन|ऋण)/.test(t)) return 'loan';
@@ -87,15 +109,39 @@
     return 'other';
   }
 
+  // What happened, or what the person has to do: the second part of every answer.
+  const CREDIT = /(credited|deposited|has been added|added to your (a\/c|account)|received in your (a\/c|account)|जमा (हुआ|हुए|हो गया|हो गए|किया गया|किए गए))/;
+  const DEBIT = /(debited|withdrawn|withdrawal|\bspent\b|deducted|डेबिट|निकाले)/;
+  const PAID = /(received your payment|payment (of (rs\.?|inr|₹) ?[\d,.]+ )?(is |has been )?(received|successful)|thank you for (your |the )?payment|paid successfully)/;
+  const LIFE_CERT = /(life certificate|jeevan pramaa?n|\bdlc\b|जीवन प्रमाण)/;
+  const BOOKED = /(booked|booking (is )?(confirmed|successful|done)|out for delivery|will be delivered|delivery expected|बुक)/;
+  const EXPIRES = /(expires?|expiring|expired|validity|ends on|will end|has ended|समाप्त|ख़त्म|खत्म)/;
+
+  function detectEvent(t, kind, amount, date, time) {
+    if (kind === 'otp') return 'otp';
+    if (LIFE_CERT.test(t)) return 'life_certificate';
+    if (PAID.test(t)) return 'paid';
+    if (DEBIT.test(t) && amount) return 'debited';
+    if (CREDIT.test(t) && amount) return 'credited';
+    if (kind === 'appointment' && (date || time)) return 'appointment';
+    if (kind === 'gas' && BOOKED.test(t)) return 'booked';
+    if (kind === 'recharge' && EXPIRES.test(t)) return 'expiry';
+    if ((kind === 'electricity' || kind === 'bill' || kind === 'gas') && amount) return 'pay';
+    return null;
+  }
+
   function extractFacts(text) {
     const t = norm(text);
     const hosts = linkHosts(text);
     const hasLink = LINK_RE.test(text || '') || hosts.length > 0;
     const safeHost = (h) => OFFICIAL_HOST.test(h) || KNOWN_SITES.has(siteOf(h));
+    const kind = detectKind(t), amount = extractAmount(text), date = extractDate(text), time = extractTime(text);
     return {
-      kind: detectKind(t),
-      amount: extractAmount(text),
-      date: extractDate(text),
+      kind,
+      event: detectEvent(t, kind, amount, date, time),
+      amount,
+      date,
+      time,
       hasLink,
       hosts,
       officialLink: hosts.length > 0 && hosts.every((h) => OFFICIAL_HOST.test(h)),
@@ -185,6 +231,9 @@
     else if (f.kind === 'otp' && dontShare && noContact) risk = 'low';
     else if ((f.kind === 'electricity' || f.kind === 'bill') && (f.amount || f.date) && noContact) risk = 'low';
     else if (f.kind === 'bank' && /(debited|credited)/.test(t) && noContact) risk = 'low';
+    // Pension, money in or out, a paid bill, an appointment, a gas booking or a plan ending:
+    // "looks real" only when the message gives no link, number or UPI ID to act on.
+    else if (['credited', 'debited', 'paid', 'life_certificate', 'appointment', 'booked', 'expiry'].includes(f.event) && noContact) risk = 'low';
     else risk = 'unknown';
 
     return { mode: 'sms', risk, signals, facts: f, otpWarning: f.kind === 'otp' };
@@ -238,5 +287,5 @@
     return /(phone|call|caller|kiya|kiya tha|bola|boli|kaha|said|told me|called|aadmi|aurat|someone|koi|फोन|कॉल|बोला|कहा)/.test(t);
   }
 
-  return { norm, extractFacts, extractAmount, extractDate, analyzeSms, analyzeCall, looksLikeCallStory };
+  return { norm, extractFacts, extractAmount, extractDate, extractTime, analyzeSms, analyzeCall, looksLikeCallStory };
 });

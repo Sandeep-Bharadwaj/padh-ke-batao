@@ -196,9 +196,11 @@ for (const e of live.events) {
   tl.events.push({ role: e.role, text: e.text, at: evAt, dur: e.ms / 1000 });
   tl.clips.push({ src: rel(fileFor[e.role + '|' + e.text]), at: evAt });
 }
+let stepAfter = -Infinity; // two steps can start with the same words ("Next SMS."): take them in order
 for (const s of DEMO.steps) {
-  const e = tl.events.find((x) => x.role === 'user' && x.text.startsWith(s.when));
+  const e = tl.events.find((x) => x.role === 'user' && x.at > stepAfter && x.text.startsWith(s.when));
   tl.steps.push({ label: s.label, at: e ? e.at : Infinity });
+  if (e) stepAfter = e.at;
 }
 at = demoStart + demoLen;
 AFTER.forEach(addCard);

@@ -4,49 +4,111 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Padh Ke Batao</title>
-  <meta name="description" content="Voice-first scam check for older people in India: share an SMS or describe a phone call, and hear whether it is a scam. English, Hindi, Tamil and Bengali.">
+  <meta name="description" content="Padh Ke Batao reads SMS out loud for older people in India and tells them what it is, what to do and by when, and whether it is safe. Voice first, in English, Hindi, Tamil and Bengali.">
   <meta name="theme-color" content="#1f2a44">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-state="idle">
   <header class="top">
-    <span class="brand" aria-hidden="true">Padh Ke Batao</span>
+    <span class="brand"><img src="icon.svg" alt="" width="28" height="28"> Padh Ke Batao</span>
     <span class="top-actions">
-      <button id="demoBtn" class="demo-btn" aria-label="Play a short demo">▶ Demo</button>
-      <button id="settingsBtn" class="ghost" aria-label="Settings for family">⚙</button>
+      <button id="demoBtn" class="demo-btn" type="button" aria-label="Play a short demo">▶ Demo</button>
+      <button id="settingsBtn" class="ghost" type="button" aria-label="Settings for family">⚙</button>
     </span>
   </header>
 
-  <main class="stage" aria-live="polite">
-    <div id="key" class="key" aria-label="Key number"></div>
-    <div id="keySub" class="key-sub"></div>
-    <div id="pending" class="pending" hidden aria-label="SMS ready">✉</div>
-    <p id="caption" class="caption"></p>
-    <p id="heard" class="heard"></p>
+  <main class="stage" id="stage">
+    <!-- Home: what the app is for, and the two things a person can ask for. -->
+    <section id="home" class="home" aria-labelledby="tagline">
+      <p class="hello" id="hello">Namaste</p>
+      <h1 class="tagline" id="tagline">I read your SMS out loud and tell you what to do.</h1>
+      <div class="tiles">
+        <button id="tileSms" class="tile tile-sms" type="button">
+          <span class="tile-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v.4l8 5.1 8-5.1V7H4Zm16 2.8-7.46 4.75a1 1 0 0 1-1.08 0L4 9.8V17h16V9.8Z"/></svg>
+          </span>
+          <span class="tile-label" id="tileSmsLabel">Read my SMS</span>
+          <span class="tile-badge" id="pending" hidden>New SMS</span>
+        </button>
+        <button id="tileCall" class="tile tile-call" type="button">
+          <span class="tile-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg>
+          </span>
+          <span class="tile-label" id="tileCallLabel">A call worried me</span>
+        </button>
+      </div>
+      <section id="upcoming" class="upcoming" hidden>
+        <h2 id="upcomingTitle">Coming up</h2>
+        <ul id="upcomingList" class="up-list"></ul>
+      </section>
+    </section>
+
+    <!-- The answer: always three parts, always in this order. -->
+    <section id="answer" class="answer" hidden>
+      <button id="backHome" class="back" type="button">← <span id="backLabel">Home</span></button>
+      <details id="source" class="source">
+        <summary><span class="src-lbl" id="sourceLabel">The message</span><span class="src-peek" id="sourcePeek"></span></summary>
+        <p id="sourceText"></p>
+      </details>
+      <ol class="parts">
+        <li class="part" id="partWhat">
+          <span class="part-n" aria-hidden="true">1</span>
+          <div class="part-body"><h2 id="lblWhat">What it is</h2><p id="txtWhat"></p></div>
+        </li>
+        <li class="part" id="partTodo">
+          <span class="part-n" aria-hidden="true">2</span>
+          <div class="part-body">
+            <h2 id="lblTodo">What to do</h2>
+            <p class="big" id="bigTodo" hidden></p>
+            <p class="when" id="whenTodo" hidden></p>
+            <p id="txtTodo"></p>
+          </div>
+        </li>
+        <li class="part" id="partSafe">
+          <span class="part-n" aria-hidden="true">3</span>
+          <div class="part-body"><h2 id="lblSafe">Is it safe?</h2><p class="verdict" id="verdict"></p><p id="txtSafe"></p></div>
+        </li>
+      </ol>
+      <div class="chips" id="chips"></div>
+    </section>
   </main>
 
+  <div class="talk" aria-live="polite">
+    <p id="live" class="live" hidden></p>
+    <p id="caption" class="caption"></p>
+    <p id="heard" class="heard"></p>
+  </div>
+
   <nav class="controls">
-    <button id="mic" class="mic" aria-label="Talk">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
-    </button>
-    <button id="help" class="help" aria-label="Call for help">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg>
-    </button>
+    <div class="ctl">
+      <button id="mic" class="mic" type="button" aria-label="Talk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+      </button>
+      <span class="ctl-label" id="micLabel">Talk</span>
+    </div>
+    <div class="ctl">
+      <button id="help" class="help" type="button" aria-label="Help">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"/></svg>
+      </button>
+      <span class="ctl-label" id="helpLabel">Help</span>
+    </div>
   </nav>
 
+  <div id="toast" class="toast" role="status" hidden></div>
+
   <div id="helpSheet" class="sheet" hidden>
-    <a id="call1930" class="big-call danger" href="tel:1930">1930</a>
-    <a id="callFamily" class="big-call" href="#">👪</a>
-    <button id="closeHelp" class="ghost close" aria-label="Close">✕</button>
+    <a id="call1930" class="big-call danger" href="tel:1930"><span class="big-num">1930</span><span class="big-lbl" id="cyberLabel">Cyber helpline</span></a>
+    <a id="callFamily" class="big-call" href="#"><span class="big-num" id="famName">👪</span><span class="big-lbl" id="famLabel">Call family</span></a>
+    <button id="closeHelp" class="ghost close" type="button" aria-label="Close">✕</button>
   </div>
 
   <dialog id="settings">
     <form method="dialog" class="settings">
       <h2>For the family</h2>
-      <p class="muted">Set this up once for your parent. They only use the two big buttons.</p>
+      <p class="muted">Set this up once for your parent. They only need the big buttons and their voice.</p>
       <label>Language
         <select id="setLang">
           <option value="en">English</option>
@@ -58,15 +120,15 @@
       <label>Family member's name <input id="setFamName" autocomplete="off" placeholder="Ramesh"></label>
       <label>Family member's phone <input id="setFamNum" inputmode="tel" autocomplete="off" placeholder="98XXXXXXXX"></label>
       <label class="row"><input id="setCaptions" type="checkbox"> Show captions</label>
-      <label class="row"><input id="setDemo" type="checkbox"> Demo mode ("SMS padho" plays sample messages)</label>
+      <label class="row"><input id="setDemo" type="checkbox"> Demo mode ("Read my SMS" plays sample messages)</label>
 
       <h3>Check a message by typing</h3>
       <textarea id="pasteSms" rows="3" placeholder="Paste an SMS here"></textarea>
-      <button type="button" id="checkPaste">Check this SMS</button>
-      <input id="typeSay" placeholder="Or type what you would say, e.g. ek aadmi ne phone kiya…">
+      <button type="button" id="checkPaste">Read this SMS</button>
+      <input id="typeSay" placeholder="Or type what you would say, e.g. remind me">
       <button type="button" id="sendSay">Say it</button>
 
-      <h3>Samples</h3>
+      <h3>Sample messages</h3>
       <div id="sampleList" class="samples"></div>
 
       <p id="status" class="muted small"></p>
@@ -74,9 +136,10 @@
     </form>
   </dialog>
 
-  <script src="rules.js?v=8"></script>
-  <script src="i18n.js?v=8"></script>
-  <script src="samples.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="rules.js?v=10"></script>
+  <script src="i18n.js?v=10"></script>
+  <script src="answer.js?v=10"></script>
+  <script src="samples.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

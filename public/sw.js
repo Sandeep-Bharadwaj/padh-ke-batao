@@ -1,8 +1,8 @@
 // Service worker: makes the app installable (so it appears in the phone's Share menu)
 // and lets it open without a network. Network first, so a working connection always
 // gets the latest version; the cached copy is used only when offline.
-const CACHE = 'pkb-shell-v3';
-const SHELL = ['./', 'index.html', 'style.css', 'rules.js', 'i18n.js', 'samples.js', 'app.js',
+const CACHE = 'pkb-shell-v4';
+const SHELL = ['./', 'index.html', 'style.css', 'rules.js', 'i18n.js', 'answer.js', 'samples.js', 'app.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

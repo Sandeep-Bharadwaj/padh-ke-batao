@@ -115,8 +115,9 @@ function drawDemo(tl, t, shot) {
   }
 
   // The steps of the demo.
+  const gap = 56, y0 = H - 100 - (tl.steps.length - 1) * gap; // the list ends above the footnote
   tl.steps.forEach((s, i) => {
-    const y = 720 + i * 58;
+    const y = y0 + i * gap;
     const next = tl.steps[i + 1] ? tl.steps[i + 1].at : Infinity;
     const state = t < s.at ? 'todo' : t < next ? 'now' : 'done';
     g.beginPath(); g.arc(x + 18, y - 13, 18, 0, Math.PI * 2);
