@@ -50,7 +50,16 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
+// On a host such as Vercel the client's address comes from the proxy in front.
+const clientIp = (req) => (process.env.VERCEL && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket?.remoteAddress || 'x';
+
 async function readJson(req, limit = 8_000) {
+  // Some hosts (Vercel) have already read and parsed the body.
+  if (req.body !== undefined && req.body !== null) {
+    const raw = typeof req.body === 'string' || Buffer.isBuffer(req.body) ? String(req.body) : JSON.stringify(req.body);
+    if (Buffer.byteLength(raw) > limit) throw Object.assign(new Error('too large'), { status: 413 });
+    return JSON.parse(raw || '{}');
+  }
   let size = 0;
   const chunks = [];
   for await (const c of req) {
@@ -164,19 +173,30 @@ async function serveStatic(req, res, pathname) {
   }
 }
 
+// The three API routes, shared by this server and the Vercel functions in api/.
+export const routes = {
+  health: (req, res) => send(res, 200, { ok: true }),
+  config: (req, res) => send(res, 200, { llm: hasKey(), model: hasKey() ? MODEL : null }),
+  async understand(req, res) {
+    try {
+      if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+      if (!hasKey()) return send(res, 200, { ok: false, reason: 'key_not_set' });
+      if (!allowed(clientIp(req))) return send(res, 429, { ok: false, reason: 'slow_down' });
+      const body = await readJson(req);
+      return send(res, 200, await understand(body));
+    } catch (err) {
+      return send(res, err.status || 400, { ok: false, reason: err.status === 413 ? 'too_large' : 'bad_request' });
+    }
+  },
+};
+
 export function createServer() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     try {
-      if (url.pathname === '/health') return send(res, 200, { ok: true });
-      if (url.pathname === '/api/config') return send(res, 200, { llm: hasKey(), model: hasKey() ? MODEL : null });
-      if (url.pathname === '/api/understand') {
-        if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
-        if (!hasKey()) return send(res, 200, { ok: false, reason: 'key_not_set' });
-        if (!allowed(req.socket.remoteAddress || 'x')) return send(res, 429, { ok: false, reason: 'slow_down' });
-        const body = await readJson(req);
-        return send(res, 200, await understand(body));
-      }
+      if (url.pathname === '/health') return routes.health(req, res);
+      if (url.pathname === '/api/config') return routes.config(req, res);
+      if (url.pathname === '/api/understand') return routes.understand(req, res);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' });
       return serveStatic(req, res, url.pathname);
     } catch (err) {

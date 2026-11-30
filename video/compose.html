@@ -99,18 +99,30 @@ function drawDemo(tl, t, shot) {
   g.drawImage(shot, sx, sy, sw, sh);
   g.restore();
 
-  // What is being said, and by whom.
+  // What is being said or tapped, and by whom.
   const x = 780;
   text(tl.demo.header, x, 140, `600 34px ${SANS}`, C.muted);
   let cur = null;
   for (const e of tl.events) { if (e.at <= t) cur = e; else break; }
   if (cur) {
+    const tap = cur.role === 'tap';
     const speaking = t <= cur.at + cur.dur + 0.1;
     const saved = g.globalAlpha; g.globalAlpha = saved * (speaking ? 1 : 0.55);
-    text(cur.role === 'user' ? 'THE PERSON' : 'THE APP', x, 240, `700 30px ${SANS}`, cur.role === 'user' ? C.accent : C.app);
-    let size = 54, lines = wrap(cur.text, 1000, `600 ${size}px ${SANS}`);
-    if (lines.length > 5) { size = 44; lines = wrap(cur.text, 1000, `600 ${size}px ${SANS}`); }
-    lines.forEach((l, i) => text(l, x, 320 + i * size * 1.32, `600 ${size}px ${SANS}`, C.ink));
+    const who = tap ? 'THE PERSON TAPS' : cur.role === 'user' ? 'THE PERSON SAYS' : 'THE APP SAYS';
+    text(who, x, 240, `700 30px ${SANS}`, cur.role === 'app' ? C.app : C.accent);
+    if (tap) {
+      // The button's own words, drawn as a button.
+      const font = `600 50px ${SANS}`;
+      g.font = font;
+      const w = Math.min(1040, g.measureText(cur.text).width + 64);
+      g.beginPath(); g.roundRect(x, 276, w, 84, 42);
+      g.fillStyle = 'rgba(232,135,30,0.14)'; g.fill(); g.lineWidth = 3; g.strokeStyle = C.accent; g.stroke();
+      text(cur.text, x + 32, 334, font, C.ink);
+    } else {
+      let size = 54, lines = wrap(cur.text, 1000, `600 ${size}px ${SANS}`);
+      if (lines.length > 5) { size = 44; lines = wrap(cur.text, 1000, `600 ${size}px ${SANS}`); }
+      lines.forEach((l, i) => text(l, x, 320 + i * size * 1.32, `600 ${size}px ${SANS}`, C.ink));
+    }
     g.globalAlpha = saved;
   }
 

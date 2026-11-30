@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body data-state="idle">
   <header class="top">
@@ -105,6 +105,37 @@
     <button id="closeHelp" class="ghost close" type="button" aria-label="Close">✕</button>
   </div>
 
+  <!-- "Read my SMS": the message they copied, or an example to try. -->
+  <div id="msgSheet" class="pop" hidden>
+    <section class="pop-card" role="dialog" aria-modal="true" aria-labelledby="msgTitle">
+      <div class="pop-head">
+        <h2 id="msgTitle">Which message should I read?</h2>
+        <button id="closeMsgs" class="ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <button id="readCopied" class="copied" type="button"><span aria-hidden="true">📋</span> <span id="readCopiedLabel">Read the SMS I copied</span></button>
+      <p class="muted small" id="shareHint">Or share it: press and hold the SMS, tap Share, and choose Padh Ke Batao.</p>
+      <h3 id="examplesTitle">Examples to try (not your messages)</h3>
+      <ul id="msgList" class="inbox"></ul>
+      <p class="muted small" id="androidNote">Coming to Android: new SMS read out by themselves, with your permission.</p>
+    </section>
+  </div>
+
+  <!-- Shown once, for whoever opens the link first (often the family, or a judge). -->
+  <div id="welcome" class="pop" hidden>
+    <section class="pop-card welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <h2 id="welcomeTitle">Padh Ke Batao reads SMS out loud</h2>
+      <p>For older people who cannot fully read their messages. Every answer has three parts:</p>
+      <ol class="three">
+        <li><b>What it is</b></li>
+        <li><b>What to do, and by when</b></li>
+        <li><b>Is it safe</b></li>
+      </ol>
+      <p class="muted">Tap <b>Read my SMS</b> and pick an example, or copy a real SMS first. Then ask by voice or tap: "How much?", "Remind me", "Send it to my son".</p>
+      <button id="welcomeDemo" class="btn-main" type="button">▶ Watch the demo</button>
+      <button id="welcomeTry" class="btn-soft" type="button">Try it myself</button>
+    </section>
+  </div>
+
   <dialog id="settings">
     <form method="dialog" class="settings">
       <h2>For the family</h2>
@@ -136,10 +167,10 @@
     </form>
   </dialog>
 
-  <script src="rules.js?v=10"></script>
-  <script src="i18n.js?v=10"></script>
-  <script src="answer.js?v=10"></script>
-  <script src="samples.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="rules.js?v=11"></script>
+  <script src="i18n.js?v=11"></script>
+  <script src="answer.js?v=11"></script>
+  <script src="samples.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

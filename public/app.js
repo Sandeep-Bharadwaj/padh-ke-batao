@@ -129,30 +129,50 @@
     $('stage').scrollTop = 0;
   }
 
-  // Big buttons that do what the voice commands do, for anyone who cannot or would rather not speak.
+  // "You can ask": the questions people really ask about a message, as big buttons.
+  // Tapping one is the same as saying it, so they also learn what they can say.
+  const CHIPS = new Map();
   function renderChips(ans) {
     const u = t().ui, box = $('chips');
     box.textContent = '';
-    const add = (icon, label, fn, cls) => {
+    CHIPS.clear();
+    const title = document.createElement('p');
+    title.className = 'ask-title';
+    title.textContent = u.youCanAsk;
+    box.appendChild(title);
+    const add = (key, icon, label, fn, cls) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip' + (cls ? ' ' + cls : '');
+      b.dataset.ask = key;
+      b.dataset.label = label;
       const i = document.createElement('span');
       i.setAttribute('aria-hidden', 'true');
       i.textContent = icon;
       b.append(i, label);
-      b.addEventListener('click', () => { if (demo.on) return; stopAll(); fn(); });
+      const run = () => { stopAll(); setHeard(label); return fn(); };
+      CHIPS.set(key, run);
+      b.addEventListener('click', () => { if (!demo.on) run(); });
       box.appendChild(b);
     };
+    const c = S.current || {};
+    const f = (c.analysis && c.analysis.facts) || {};
+    const sms = c.mode === 'sms';
     if (ans.tone === 'scam') {
-      add('☎', u.call1930, () => askConfirm('1930'), 'danger');
-      add('👪', u.send(familyName()), sendToFamily);
-      add('🔁', u.repeat, repeat);
-    } else {
-      add('🔁', u.repeat, repeat);
-      if (ans.remind) add('⏰', u.remind, remindMe);
-      add('👪', u.send(familyName()), sendToFamily);
+      add('1930', '☎', u.call1930, () => askConfirm('1930'), 'danger');
+      add('send', '👪', u.send(familyName()), sendToFamily);
+      add('why', '❓', u.qWhy, () => askPart('safe'));
+      add('repeat', '🔁', u.repeat, repeat);
+      return;
     }
+    const pay = sms && (f.event === 'pay' || (!f.event && f.amount && ['electricity', 'bill', 'gas'].includes(f.kind)));
+    if (pay) add('amount', '₹', u.qHowMuch, answerAmount);
+    if (ans.remind) add('remind', '⏰', u.remind, remindMe);
+    if (pay) add('where', '📍', u.qWhere, () => followUp([t().wherePay]));
+    else if (sms && f.date) add('when', '📅', u.qWhen, () => askPart('todo'));
+    add('safe', '🛡', u.qSafe, () => askPart('safe'));
+    add('send', '👪', u.send(familyName()), sendToFamily);
+    add('repeat', '🔁', u.repeat, repeat);
   }
 
   // ---------- Speaking ----------
@@ -298,11 +318,80 @@
   }
 
   function readSms() {
-    if (S.pendingShared) { const s = S.pendingShared; S.pendingShared = null; return checkSms(s); }
-    if (!settings.demo) return speak(t().noSms);
+    if (S.pendingShared) { const s = S.pendingShared; closeMessages(); S.pendingShared = null; return checkSms(s); }
+    if (!settings.demo) return openMessages();
+    closeMessages();
     const s = SAMPLES.sms[S.sampleIdx % SAMPLES.sms.length];
     S.sampleIdx++;
     return checkSms(s.text, { demo: true });
+  }
+
+  // ---------- The messages pop-up ----------
+  // A web page cannot open the phone's SMS inbox, so a message gets here three ways:
+  // shared from the SMS app, copied (read from the clipboard only on a tap), or an example.
+  const AVATAR = ['#2d5aa8', '#b4531f', '#2e7d32', '#7b3fa0', '#00796b', '#ad1457'];
+  function renderMessages() {
+    const u = t().ui;
+    $('msgTitle').textContent = u.msgsTitle;
+    $('readCopiedLabel').textContent = u.readCopied;
+    $('shareHint').textContent = u.shareHint;
+    $('examplesTitle').textContent = u.examples;
+    $('androidNote').textContent = u.androidNote;
+    $('closeMsgs').setAttribute('aria-label', u.close);
+    const list = $('msgList');
+    list.textContent = '';
+    for (const s of SAMPLES.sms) {
+      const from = s.from || 'SMS';
+      const unknown = /unknown/i.test(from);
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'msg';
+      b.dataset.msg = s.id;
+      const av = document.createElement('span');
+      av.className = 'msg-av';
+      av.setAttribute('aria-hidden', 'true');
+      av.textContent = unknown ? '#' : from.trim().charAt(0).toUpperCase();
+      av.style.background = unknown ? '#6b7280' : AVATAR[[...from].reduce((h, ch) => h + ch.codePointAt(0), 0) % AVATAR.length];
+      const body = document.createElement('span');
+      body.className = 'msg-body';
+      const name = document.createElement('b');
+      name.textContent = from;
+      const peek = document.createElement('span');
+      peek.className = 'msg-peek';
+      peek.textContent = s.text;
+      body.append(name, peek);
+      b.append(av, body);
+      b.addEventListener('click', () => { if (!demo.on) pickMessage(s); });
+      li.appendChild(b);
+      list.appendChild(li);
+    }
+  }
+  function openMessages() {
+    S.awaiting = null;
+    renderMessages();
+    $('msgSheet').hidden = false;
+    $('msgSheet').querySelector('.pop-card').scrollTop = 0;
+    if (S.pickSaid) return;
+    S.pickSaid = true;
+    return speak(t().pickMsg);
+  }
+  function closeMessages() { $('msgSheet').hidden = true; }
+  function pickMessage(s) {
+    closeMessages();
+    stopAll();
+    setHeard('');
+    S.sampleIdx = SAMPLES.sms.indexOf(s) + 1; // "next SMS" carries on from here
+    return checkSms(s.text, { demo: true });
+  }
+  async function readCopied() {
+    let text = '';
+    try { text = String((await navigator.clipboard.readText()) || '').trim(); } catch { text = ''; }
+    if (!text) return speak(t().copyFirst);
+    closeMessages();
+    stopAll();
+    setHeard('');
+    return checkSms(text.slice(0, 2000));
   }
 
   // ---------- Reminders ("what to do, by when") ----------
@@ -502,6 +591,19 @@
     return followUp([t().amountIs(amt), String(Math.round(amt)).split('').join(' ') + '.']);
   }
 
+  // "Is it safe?", "Why?", "By when?", "What should I do?": one part of the answer again,
+  // with its card lit up.
+  function askPart(part) {
+    const c = S.current;
+    if (!c || !c.ans) return speak(t().notUnderstood);
+    const el = { what: $('partWhat'), todo: $('partTodo'), safe: $('partSafe') }[part];
+    const items = [{ text: c.ans[part], el }];
+    const f = c.analysis && c.analysis.facts;
+    if (part === 'todo' && c.mode === 'sms' && c.ans.remind && f && f.date) items.push(t().thatIs(relDay(daysUntil(dueDate(f.date)))));
+    if (c.ans.tone === 'scam') return sayThenListen(items.concat(t().scamOffer), 'scamChoice');
+    return sayThenListen(items, 'followup');
+  }
+
   // ---------- The one place every utterance goes ----------
   async function handle(text) {
     setHeard(text);
@@ -532,6 +634,8 @@
     if (W.remind.test(low)) return remindMe();
     if (W.amount.test(low) && S.current) return answerAmount();
     if (W.where.test(low) && S.current) return followUp([t().wherePay]);
+    if ((W.safe.test(low) || W.why.test(low)) && S.current) return askPart('safe');
+    if ((W.when.test(low) || W.todo.test(low)) && S.current) return askPart('todo');
     if (W.family.test(low)) return askConfirm('family');
     if (W.sms.test(low) || W.next.test(low)) return readSms();
     if (W.callAbout.test(low)) return askCallStory();
@@ -565,7 +669,8 @@
     applyLabels();
     setHeard('');
     await announceDue();
-    return which === 'sms' ? readSms() : askCallStory();
+    if (which === 'sms') return S.pendingShared ? readSms() : openMessages();
+    return askCallStory();
   }
 
   function helpPressed() {
@@ -577,20 +682,25 @@
   }
 
   // ---------- Self-running demo ----------
-  // A short scripted conversation for judges and the demo video. A second voice speaks
-  // the person's lines, which reach the app through a stand-in recogniser, so the real
-  // flow runs end to end. Nothing is dialled or sent, and saved settings are not changed.
-  const DEMO_LINES = {
+  // A short scripted session for judges and the demo video. It taps the same buttons a
+  // person would (a ring shows where), and a second voice speaks the person's lines, which
+  // reach the app through a stand-in recogniser, so the real flow runs end to end.
+  // Nothing is dialled or sent, and saved settings and reminders are not changed.
+  const DEMO_STEPS = {
     en: [
-      'Read my SMS.', 'Remind me.', 'Next SMS.', 'Next SMS.', 'Send it to my son.',
-      'Someone called me. He said he is from my bank and asked for the OTP on my phone.',
+      { tap: 'tileSms' }, { tap: 'msg:bill-real' }, { say: 'Remind me.' }, { tap: 'ask:where' },
+      { tap: 'backHome', wait: 1600 }, { tap: 'tileSms', wait: 500 }, { tap: 'msg:pension-credit' },
+      { say: 'Next SMS.' }, { say: 'Send it to my son.' }, { tap: 'backHome', wait: 400 }, { tap: 'tileCall' },
+      { say: 'He said he is from my bank, and asked for the OTP on my phone.' },
     ],
     hi: [
-      'एसएमएस पढ़ो।', 'याद दिलाना।', 'अगला एसएमएस।', 'अगला एसएमएस।', 'बेटे को भेजो।',
-      'एक आदमी का फ़ोन आया, बोला बैंक से हूँ, और मेरे फ़ोन पर आया OTP माँगा।',
+      { tap: 'tileSms' }, { tap: 'msg:bill-real' }, { say: 'याद दिलाना।' }, { tap: 'ask:where' },
+      { tap: 'backHome', wait: 1600 }, { tap: 'tileSms', wait: 500 }, { tap: 'msg:pension-credit' },
+      { say: 'अगला एसएमएस।' }, { say: 'बेटे को भेजो।' }, { tap: 'backHome', wait: 400 }, { tap: 'tileCall' },
+      { say: 'उसने कहा बैंक से हूँ, और मेरे फ़ोन पर आया OTP माँगा।' },
     ],
   };
-  const demo = { on: false, lines: [], saved: null };
+  const demo = { on: false, steps: [], saved: null };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function userVoice() {
@@ -617,36 +727,79 @@
     });
   }
 
+  // The stand-in recogniser "hears" the next line of the script, if the script is at one.
   class DemoRecognizer {
     start() {
-      const text = demo.lines.shift();
+      const next = demo.steps[0];
+      const text = next && next.say ? next.say : null;
+      if (text) demo.steps.shift();
       setTimeout(async () => {
         if (text && demo.on && !this.aborted) {
           await sayAsUser(text);
           if (!this.aborted && this.onresult) this.onresult({ results: [[{ transcript: text }]] });
         }
         if (this.onend) this.onend();
-      }, 500);
+      }, text ? 500 : 150);
     }
     stop() {}
     abort() { this.aborted = true; }
+  }
+
+  // What each scripted tap presses.
+  function tapTarget(name) {
+    const [kind, id] = name.split(':');
+    if (kind === 'msg') return document.querySelector(`#msgList [data-msg="${id}"]`);
+    if (kind === 'ask') return document.querySelector(`#chips [data-ask="${id}"]`);
+    return $(name);
+  }
+  function tapAction(name) {
+    const [kind, id] = name.split(':');
+    if (kind === 'msg') return pickMessage(SAMPLES.sms.find((s) => s.id === id));
+    if (kind === 'ask') return CHIPS.has(id) ? CHIPS.get(id)() : undefined;
+    if (name === 'tileSms') { setHeard(''); return openMessages(); }
+    if (name === 'tileCall') { setHeard(''); return askCallStory(); }
+    if (name === 'backHome') { stopAll(); setCaption(''); setHeard(''); return showHome(); }
+  }
+  async function demoTap(name) {
+    const el = tapTarget(name);
+    if (!el) return;
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* old browser */ }
+    await sleep(350);
+    if (!demo.on) return;
+    const r = el.getBoundingClientRect();
+    const mark = document.createElement('span');
+    mark.className = 'tapmark';
+    mark.style.left = (r.left + r.width / 2) + 'px';
+    mark.style.top = (r.top + r.height / 2) + 'px';
+    document.body.appendChild(mark);
+    el.classList.add('pressed');
+    const label = el.dataset.label || (el.querySelector('.tile-label, .msg-body b, #backLabel') || el).textContent.replace(/\s+/g, ' ').trim();
+    if (window.__onDemoTap) window.__onDemoTap(name, label); // the demo video captions each tap
+    await sleep(450);
+    el.classList.remove('pressed');
+    setTimeout(() => mark.remove(), 600);
+    if (demo.on) await tapAction(name);
   }
 
   async function playDemo() {
     if (demo.on) return stopDemo();
     stopAll();
     $('helpSheet').hidden = true;
+    $('welcome').hidden = true;
+    closeMessages();
+    store.set('welcomed', true);
     const lang = settings.lang === 'hi' ? 'hi' : 'en';
     S.lang = lang;
     demo.on = true;
-    demo.lines = DEMO_LINES[lang].slice();
+    demo.steps = DEMO_STEPS[lang].map((s) => ({ ...s }));
     demo.saved = {
-      familyName: settings.familyName, familyNumber: settings.familyNumber, demoMode: settings.demo,
-      sampleIdx: S.sampleIdx, hintGiven: S.hintGiven, pending: S.pendingShared, reminders: S.reminders.slice(),
+      familyName: settings.familyName, familyNumber: settings.familyNumber, demoMode: settings.demo, sampleIdx: S.sampleIdx,
+      hintGiven: S.hintGiven, pickSaid: S.pickSaid, pending: S.pendingShared, reminders: S.reminders.slice(),
     };
     if (!settings.familyNumber) { settings.familyName = t().demoFamily; settings.familyNumber = 'demo'; }
     settings.demo = true;
-    S.sampleIdx = 0; S.hintGiven = true; S.pendingShared = null; S.current = null;
+    S.sampleIdx = 0; S.hintGiven = true; S.pickSaid = false; S.pendingShared = null; S.current = null;
+    S.reminders = []; // the demo shows only its own reminder, and never saves it
     showPending(false);
     setHeard('');
     applySettings();
@@ -654,14 +807,20 @@
     document.body.classList.add('demo-on');
     $('demoBtn').textContent = '■ Stop demo';
     if (await speak(t().demoIntro)) {
-      let left = demo.lines.length;
-      while (demo.on && demo.lines.length) {
-        await micPressed();
-        await sleep(400);
-        if (demo.lines.length === left) break; // nothing was taken: do not spin
-        left = demo.lines.length;
+      while (demo.on && demo.steps.length) {
+        const step = demo.steps[0];
+        if (step.say) {
+          await micPressed();
+          if (demo.steps[0] === step) demo.steps.shift(); // not heard: skip it rather than wait forever
+        } else {
+          demo.steps.shift();
+          await demoTap(step.tap);
+          if (step.wait) await sleep(step.wait);
+        }
+        await sleep(350);
       }
       if (demo.on) {
+        closeMessages();
         showHome(); // the reminder set during the demo shows under "Coming up"
         setHeard('');
         await speak(t().demoEnd);
@@ -673,17 +832,19 @@
   function stopDemo() {
     demo.on = false;
     stopAll();
+    closeMessages();
     endDemo();
   }
 
   function endDemo() {
     demo.on = false;
-    demo.lines = [];
+    demo.steps = [];
+    document.querySelectorAll('.tapmark').forEach((m) => m.remove());
     const s = demo.saved;
     if (!s) return;
     demo.saved = null;
     settings.familyName = s.familyName; settings.familyNumber = s.familyNumber; settings.demo = s.demoMode;
-    S.sampleIdx = s.sampleIdx; S.hintGiven = s.hintGiven; S.pendingShared = s.pending; S.reminders = s.reminders;
+    S.sampleIdx = s.sampleIdx; S.hintGiven = s.hintGiven; S.pickSaid = s.pickSaid; S.pendingShared = s.pending; S.reminders = s.reminders;
     showPending(!!s.pending);
     document.body.classList.remove('demo-on');
     $('demoBtn').textContent = '▶ Demo';
@@ -766,6 +927,13 @@
     $('closeHelp').addEventListener('click', () => { $('helpSheet').hidden = true; stopAll(); });
     $('callFamily').addEventListener('click', (e) => { if (!settings.familyNumber) { e.preventDefault(); speak(t().noFamily); } });
     $('backHome').addEventListener('click', () => { if (demo.on) return; stopAll(); setCaption(''); setHeard(''); showHome(); });
+    $('readCopied').addEventListener('click', () => { if (!demo.on) readCopied(); });
+    const dismissMessages = () => { if (demo.on) return; closeMessages(); stopAll(); };
+    $('closeMsgs').addEventListener('click', dismissMessages);
+    $('msgSheet').addEventListener('click', (e) => { if (e.target === $('msgSheet')) dismissMessages(); });
+    const closeWelcome = () => { store.set('welcomed', true); $('welcome').hidden = true; };
+    $('welcomeDemo').addEventListener('click', () => { closeWelcome(); playDemo(); });
+    $('welcomeTry').addEventListener('click', closeWelcome);
 
     // An SMS shared from the phone's share menu arrives as ?text=...
     const p = new URLSearchParams(location.search);
@@ -774,6 +942,8 @@
       S.pendingShared = shared.slice(0, 2000);
       showPending(true);
       history.replaceState(null, '', location.pathname);
+    } else if (!store.get('welcomed', false)) {
+      $('welcome').hidden = false; // first visit: how to try it
     }
 
     try {
@@ -788,6 +958,6 @@
   }
 
   // For automated checks and the demo video.
-  window.PKB = { handle, checkSms, startCall, playDemo, stopDemo, showHome, state: S, settings, demo };
+  window.PKB = { handle, checkSms, startCall, playDemo, stopDemo, showHome, openMessages, askPart, state: S, settings, demo };
   init();
 })();

@@ -1,0 +1,9 @@
+# Upload only what the live site needs. Everything else (the video tools, their .env,
+# tests, docs) stays on this computer.
+/*
+!/api
+!/public
+!/server.mjs
+!/package.json
+!/package-lock.json
+!/vercel.json

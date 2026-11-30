@@ -2,14 +2,14 @@
   "name": "padh-ke-batao",
   "version": "0.1.0",
   "private": true,
-  "description": "Voice-first scam check for older people in India: say or share a suspicious SMS or phone call, hear what it is and whether it is a scam.",
+  "description": "A voice-first SMS reader for older people in India: hear what a message is, what to do and by when, and whether it is safe.",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "start": "node server.mjs",
     "start:env": "node --env-file=.env server.mjs",
-    "test": "node --test test/rules.test.cjs test/scams.test.cjs test/corpus.test.cjs test/everyday.test.cjs test/i18n.test.cjs test/server.test.mjs"
+    "test": "node --test test/rules.test.cjs test/scams.test.cjs test/corpus.test.cjs test/everyday.test.cjs test/i18n.test.cjs test/server.test.mjs test/vercel.test.mjs"
   },
   "license": "MIT",
   "dependencies": {

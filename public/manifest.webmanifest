@@ -1,7 +1,7 @@
 {
   "name": "Padh Ke Batao",
   "short_name": "Padh Ke Batao",
-  "description": "Share an SMS or describe a phone call and hear whether it is a scam.",
+  "description": "Hear what an SMS says, what to do and by when, and whether it is safe.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
