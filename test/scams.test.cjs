@@ -11,7 +11,7 @@ const first = (r) => r.signals[0];
 test('every signal the rules can give has a spoken reason in every language', () => {
   const src = fs.readFileSync(require.resolve('../public/rules.js'), 'utf8');
   const names = [...new Set([...src.matchAll(/signals\.push\('([a-z_]+)'\)/g)].map((m) => m[1]))];
-  assert.ok(names.length >= 19, 'found ' + names.length + ' signals'); // 15 for SMS, 8 for calls, 4 shared
+  assert.ok(names.length >= 20, 'found ' + names.length + ' signals'); // 16 for SMS, 8 for calls, 4 shared
   for (const lang of Object.keys(T)) {
     for (const n of names) assert.ok(T[lang].reasons[n], `${lang} has no reason for ${n}`);
     assert.ok(T[lang].reportTip.includes('1930'), `${lang} report tip`);

@@ -1,48 +1,86 @@
-# Demo video script (under 3 minutes)
+# Demo video (under 3 minutes)
 
-Target length: 2:45. Upload to YouTube as **Unlisted** (or Public), then open the link in a private window to check it plays without signing in.
+There are two ways to make the video. The first is already done; the second is stronger proof of real voice input if there is time.
 
-The app speaks Hindi in this script. Add English subtitles in the video (YouTube's subtitle editor, or burned-in captions) so judges can follow. The app's own on-screen captions also help.
+1. **Ready-made video, rendered from the app itself** (`video/out/padh-ke-batao-demo.mp4`, 2:50, 1080p, MP4). The real app runs its own demo mode in a phone-sized browser; a narrator explains the problem before and the design after. Both voices are Windows text-to-speech, and the video says so on screen.
+2. **Your own recording on a real phone** (optional): your voice, Chrome's real speech recognition, the phone's own voice. See "Record it on a phone" below.
 
-## Before you record
+## What the ready-made video shows
 
-1. Start the app: `docker compose up` (or `npm start`) and open `http://localhost:3000` in **Chrome**. Allow the microphone when asked.
-2. For a phone-shaped view on a laptop: press F12, click the phone icon (device toolbar), pick a phone size, then close the DevTools panel only if the view stays. Or record on a real Android phone (see "Recording on a phone" below).
-3. Open settings (⚙): Language **Hindi**, **Show captions** on, **Demo mode** on. Family name: `Ramesh` (or any name). Family phone: a number of someone who agreed to it, or leave it empty.
-4. Quiet room, speak close to the mic, normal pace.
-5. **Never actually call 1930 in the video.** It is a real helpline. At "1930 पर फ़ोन करूँ?" answer **"na"**, or if the dialer opens, do not press call.
-6. How turn-taking works: after the app speaks, it listens by itself for about 10 seconds, so you can just talk. Tapping the orange button also works at any time; a tap while the app is talking interrupts it and listens.
-7. Do a full practice run once. Chrome's speech recognition sometimes mishears; just press the orange button and say it again.
+| Time | Scene | What happens |
+|---|---|---|
+| 0:00 | Title | "Padh Ke Batao: read it to me, and tell me." |
+| 0:07 | The problem | ₹22,845 crore lost to cyber fraud in India in 2024 (MHA, Lok Sabha, July 2025). Scams run on fear. Many older people cannot read small English text, but they can talk. |
+| 0:25 | The idea | Share any SMS or describe a call, hear the answer. Two big buttons. English by default, Hindi, Tamil and Bengali in settings. |
+| 0:41 | Live demo | The app reads a real-looking electricity bill (₹1,840, due 5 December), says the amount digit by digit, catches a fake bank link ("real bank websites in India now end in bank dot in"), asks "Call 1930? Say yes or no" and accepts "No", catches a "digital arrest" phone call, and prepares a WhatsApp message to family. Captions show who is speaking; a step list shows where we are. |
+| 2:16 | How it decides | 20 scam signals from RBI, NPCI and telecom department advisories. The optional Claude summary can only add caution. Nothing is dialled or sent without a spoken yes. |
+| 2:41 | Try it | `docker compose up`, no keys, the GitHub link. |
 
-Recording tools: Windows Game Bar (Win+Alt+R, turn on "record mic"), OBS Studio, or the Android screen recorder with "media and mic" sound on. The app's voice must be audible in the recording.
+To change the words, edit `video/script.mjs` and run it again (Windows, with Microsoft Edge installed):
 
-## Script
+```bash
+cd video
+npm install
+npm run video      # writes video/out/padh-ke-batao-demo.mp4 in about 4 minutes
+```
 
-| Time | On screen | You say (narration) | What you do and what the app says |
-|---|---|---|---|
-| 0:00 to 0:15 | App home screen, two big buttons | "Older people in India get SMS they cannot read, and calls they cannot judge. Scammers know it. In 2024, Indians lost about 22,845 crore rupees to cyber fraud." | Nothing yet. |
-| 0:15 to 0:25 | Same | "Padh Ke Batao means: read it and tell me. Two buttons. Orange to talk, red for help." | Point at the two buttons. |
-| 0:25 to 0:55 | Real bill | "First, a real electricity bill." | Tap orange, say **"SMS padho"**. App: "यह एक नमूना SMS है। यह बिजली विभाग के नाम से आया संदेश है। 5 दिसंबर तक 1,840 रुपये भरने हैं। यह असली लग रहा है। फिर भी पैसे देने से पहले घर वालों से पूछ लीजिए।" Screen: **₹1,840, 5 दिसंबर**. Then say **"kitna paisa hai"**: "रकम 1,840 रुपये है। 1 8 4 0." |
-| 0:55 to 1:30 | Scam SMS | "Now a fake KYC message, the kind that empties bank accounts." | Tap orange, say **"agla SMS"**. App: "...सावधान। यह धोखा लग रहा है। लिंक मत खोलिए, कोई कोड या पैसे मत दीजिए। इसमें लिंक है और डराया गया है कि आज ही कुछ बंद हो जाएगा। क्या मैं 1930 साइबर हेल्पलाइन या आपके परिवार को फ़ोन करूँ?" Screen: **⚠ 1930**. Say **"1930"**. App: "1930 पर फ़ोन करूँ? हाँ या ना बोलिए।" Say **"na"** (do not call for real). App: "ठीक है।" |
-| 1:30 to 1:40 | Same | "It never calls anyone without a spoken yes. And it never reads out the scammer's link or number." | Optional: say **"beta ko bhejo"** to show the WhatsApp forward opening (close it without sending). |
-| 1:40 to 2:10 | Phone call story | "Phase two: phone calls. You just tell it what happened." | Tap orange, say: **"Ek aadmi ne phone kiya, bola CBI se hoon, parcel mein drugs mile hain, video call pe raho aur paise bhejo"**. App: "यह धोखा है। डिजिटल अरेस्ट जैसी कोई चीज़ नहीं होती। फ़ोन काट दीजिए। कोई पैसे या कोड मत दीजिए। ..." Screen: **⚠ 1930**. |
-| 2:10 to 2:20 | English | "It answers in the language you speak." | Tap orange, say in English: **"read the next SMS"**. The reply comes in English. |
-| 2:20 to 2:45 | Settings screen, then the deck's safety slide or the README | "The scam verdict comes from fixed rules we can test, not from an AI guess. An optional Claude summary can only add caution. It never says 'safe'. The family sets it up once. It runs with docker compose up and no keys." | Open ⚙ to show family settings and the "AI summaries: key not set" status line. |
-| 2:45 to 2:55 | Home screen | "Padh Ke Batao. So no one has to ask a stranger what their own SMS says." | End. |
+How it is made: Playwright drives Microsoft Edge with a phone-sized screen. The app's demo runs once with silent speech to learn every line, Windows voices speak each line (`video/tts.ps1`), then the demo runs again in real time while the screen is recorded through the Chrome DevTools screencast. A page in Edge draws the cards, the recording and the captions on a canvas and encodes H.264 and AAC with WebCodecs and Mediabunny. No ffmpeg, no video editor.
 
-If you are short on time, cut the English beat (2:10 to 2:20) first, then the WhatsApp beat.
+## Upload to YouTube
 
-## Optional: show the real share flow (strongest proof)
+1. Open [studio.youtube.com](https://studio.youtube.com), then **Create**, **Upload videos**, and pick `padh-ke-batao-demo.mp4`.
+2. **Title:** `Padh Ke Batao: a voice-first scam check for older Indians (demo)`
+3. **Description:** paste the text below.
+4. **Audience:** "No, it's not made for kids".
+5. **Visibility:** **Unlisted** (allowed by the rules) or Public. Save, then copy the link.
+6. Open the link in a private window to check that it plays without signing in. Paste it into the submission form and the README.
 
-Needs the app on an HTTPS link (see the README's "Live link" section) or Chrome port forwarding:
+Description to paste:
 
-1. On an Android phone in Chrome, open the app's HTTPS link and choose **Install app** (or Add to Home screen).
-2. Send yourself a test SMS with the text of a sample (for example the fake KYC text from settings, Samples).
-3. In the Messages app, long-press the SMS, tap **Share**, pick **Padh Ke Batao**. The app opens with an envelope ✉ showing.
-4. Tap the orange button. The app reads and judges the shared SMS.
+```
+Padh Ke Batao ("read it to me, and tell me") helps older people in India check a suspicious SMS or phone call by voice. Share an SMS to the app, or describe a call out loud, and it answers: what the message is, what it wants, and whether it looks like a scam. It never dials or sends anything without a spoken yes.
 
-Port forwarding instead of a public link: connect the phone by USB with USB debugging on, open `chrome://inspect/#devices` on the laptop, turn on **Port forwarding** for `3000` to `localhost:3000`, then open `http://localhost:3000` on the phone. Chrome treats it as a secure page, so the microphone works.
+This video shows the real app running its own demo mode. Both voices are Windows text-to-speech; on a phone, the person speaks and the phone answers in its own voice.
 
-## Recording on a phone
+How it decides: fixed rules on the phone, 20 scam signals taken from RBI, NPCI and telecom department advisories. An optional Claude summary can only add caution, never remove it.
 
-Use the Android screen recorder with sound set to "media and microphone". Keep the phone close to your mouth so recognition works, and turn the media volume up so the app's voice is recorded.
+Code (MIT): https://github.com/Sandeep-Bharadwaj/padh-ke-batao
+Run it: docker compose up (no keys needed)
+
+Lost money to a scam in India? Call 1930 or report it at cybercrime.gov.in. Report suspected fraud calls and SMS on Chakshu at sancharsaathi.gov.in.
+
+Chapters:
+0:00 The problem
+0:25 The idea
+0:41 Live demo
+2:16 How it decides, and how to run it
+
+Built for India Runs on Voice (Wispr Flow x Scaler), Everyday access track.
+```
+
+## Record it on a phone (optional, stronger proof)
+
+This shows real speech recognition with a real voice. Keep it under 3 minutes. English by default; one Hindi sentence shows that the reply follows the language you speak.
+
+**Before you record**
+
+1. Get the app onto the phone over HTTPS (the microphone needs it): deploy it (see "a live link" in the README), or connect the phone by USB, open `chrome://inspect/#devices` on the laptop, turn on **Port forwarding** for `3000` to `localhost:3000`, and open `http://localhost:3000` on the phone.
+2. In Chrome on the phone, choose **Install app**. Allow the microphone.
+3. In settings (⚙): Language **English**, captions on, demo mode on. Family name `Ramesh`; family phone: only the number of someone who agreed to it, or leave it empty.
+4. **Never call 1930 for real in the video.** It is a real helpline. When the app asks "Call 1930? Say yes or no", say **"No"**.
+5. Screen recorder: Android's built-in one with sound set to "media and microphone". Quiet room, phone close to your mouth, media volume up.
+6. Do one practice run. If Chrome mishears, tap the orange button and say it again.
+
+**Shot list**
+
+| Time | You say or do | The app |
+|---|---|---|
+| 0:00 to 0:15 | Narrate: "Older people in India get SMS they cannot read and calls they cannot judge. In 2024, India lost 22,845 crore rupees to cyber fraud." | Home screen. |
+| 0:15 to 0:45 | Tap orange: **"Read my SMS."** Then **"How much is it?"** | Reads the bill: ₹1,840 by 5 December, "looks real, still ask your family"; then the amount digit by digit. |
+| 0:45 to 1:20 | **"Next SMS."** Then **"Call 1930."** Then **"No."** | "Careful. This looks like a scam... Real bank websites in India now end in bank dot in." Then "Call 1930? Say yes or no." Then "Okay." |
+| 1:20 to 1:50 | **"Someone called me. He said he is from the CBI, a parcel in my name has drugs, stay on video call and pay a fine."** | "This is a scam. There is no such thing as a digital arrest. Hang up." |
+| 1:50 to 2:05 | **"Send it to my son."** | WhatsApp opens with the message and where to report it. Close it without sending. |
+| 2:05 to 2:20 | Say in Hindi: **"SMS padho."** | Replies in Hindi. |
+| 2:20 to 2:45 | Narrate: "The verdict comes from fixed rules we can test. An optional Claude summary can only add caution. It runs with docker compose up and no keys." | Show ⚙ settings. |
+
+To mix the two (your phone recording inside the ready-made cards), Clipchamp, which comes with Windows 11, can replace the live demo part of `padh-ke-batao-demo.mp4` with your clip.

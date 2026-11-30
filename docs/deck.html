@@ -106,7 +106,7 @@
       <p class="lead">A voice-first scam check for older Indians. Share a confusing SMS or describe a phone call, out loud, in your own language. Hear what it is, what it asks you to do, and whether it is a scam. Then call 1930 or your family with one tap.</p>
       <div>
         <span class="pill">Two big buttons: talk, and call for help</span>
-        <span class="pill">Hindi and English, Tamil and Bengali in beta</span>
+        <span class="pill">English and Hindi, Tamil and Bengali in beta</span>
         <span class="pill">Verdicts from fixed, tested rules</span>
         <span class="pill">Runs with no API keys</span>
       </div>
@@ -215,7 +215,7 @@
     </div>
     <div class="card">
       <h3>Phase 1: an SMS</h3>
-      <div class="step"><span class="num">1</span><span>In the SMS app: Share, then Padh Ke Batao. (Demo mode: say "SMS padho".)</span></div>
+      <div class="step"><span class="num">1</span><span>In the SMS app: Share, then Padh Ke Batao. (Or press ▶ Demo: the app shows itself.)</span></div>
       <div class="step"><span class="num">2</span><span>Tap the orange button.</span></div>
       <div class="step"><span class="num">3</span><span>It reads out what the message is, what it asks, and the verdict with the reason.</span></div>
       <div class="step"><span class="num">4</span><span>If it is a scam: "Should I call 1930, the cyber helpline, or your family?"</span></div>
@@ -227,7 +227,7 @@
       <div class="step"><span class="num">3</span><span>Unclear: up to 3 yes/no questions. An OTP? Money? Police, bank or government?</span></div>
     </div>
   </div>
-  <div class="band"><b>Follow-ups by voice:</b> "phir se bolo" (repeat, with the amount read digit by digit) · "kitna paisa hai" · "beta ko bhejo" (WhatsApp forward) · "1930 ko phone karo" (asks "haan ya na" first) · "band karo" (stop)</div>
+  <div class="band"><b>Follow-ups by voice:</b> "repeat" (the amount is read digit by digit) · "how much" · "send it to my son" (WhatsApp forward) · "call 1930" (asks yes or no first) · "stop". The same in Hindi: "phir se bolo", "kitna paisa hai", "beta ko bhejo".</div>
 </section>
 
 <!-- 5. Why voice -->
@@ -258,9 +258,9 @@
   <p class="kicker">What the prototype does today</p>
   <h2>The core flow works end to end on realistic messages</h2>
   <table>
-    <thead><tr><th style="width:36%">What came in</th><th style="width:11%">Screen</th><th>What it says (English mode; Hindi is the default)</th></tr></thead>
+    <thead><tr><th style="width:36%">What came in</th><th style="width:11%">Screen</th><th>What it says (English is the default; Hindi when spoken to in Hindi)</th></tr></thead>
     <tbody>
-      <tr><td>SMS: "Your bank account will be BLOCKED today. Complete your KYC immediately: http://kyc-bank-update.in/verify"</td><td class="sym scam">⚠ 1930</td><td>"This is a message in the name of a bank. Careful. This looks like a scam. Do not open the link, and do not give any code or money. It has a link and threatens that something will be blocked today. Should I call 1930, the cyber helpline, or your family?"</td></tr>
+      <tr><td>SMS: "Your bank account will be BLOCKED today. Complete your KYC immediately: http://kyc-bank-update.in/verify"</td><td class="sym scam">⚠ 1930</td><td>"This is a message in the name of a bank. Careful. This looks like a scam. Do not open the link, and do not give any code or money. Real bank websites in India now end in bank dot in. This link does not. Should I call 1930, the cyber helpline, or your family?"</td></tr>
       <tr><td>SMS: electricity bill of Rs. 1,840.00, due on 05-12-2026, pay at the office or the official app</td><td class="sym ok">₹1,840<br>5 Dec</td><td>"This is a message in the name of the electricity board. You need to pay 1,840 rupees by 5 December. This looks real. Still, ask your family before you pay anything."</td></tr>
       <tr><td>SMS: "Your power will be disconnected tonight at 9:30 pm... contact our electricity officer 9876543210"</td><td class="sym scam">⚠ 1930</td><td>"Careful. This looks like a scam. Do not give any code or money. The electricity board never asks you to call a mobile number."</td></tr>
       <tr><td>SMS: "482913 is your OTP for a payment of Rs 2,500... Do not share it with anyone."</td><td class="sym ok">₹2,500</td><td>"This is an OTP message. It has an OTP code. Never tell this code to anyone. Banks never ask for it."</td></tr>
@@ -286,16 +286,16 @@
     <div class="arrow">→</div>
     <div class="box hl">
       <h3>2. Decide</h3>
-      <p><b>Fixed rules engine</b> (one file, runs on the phone, works offline): finds the amount, date, link, mobile number and UPI ID.</p>
-      <p>7 SMS signals: asks for OTP or PIN, link plus urgency, police threat, lottery fee, payment to a personal number or UPI ID, power-cut call to a mobile number, remote-control app.</p>
-      <p>6 call signals: asks for a code, digital arrest, secrecy, remote app, authority plus money, lottery.</p>
+      <p><b>Fixed rules engine</b> (one file, runs on the phone): finds the amount, date, mobile number, UPI ID and each link's real web address.</p>
+      <p>16 SMS signals, for example a PIN or QR scan to receive money, a bank link not on .bank.in, a TRAI threat to cut the number, a parcel address link, a task job, a fee before a loan.</p>
+      <p>8 call signals, for example a family member in trouble, digital arrest, a request for a code, authority plus money.</p>
     </div>
     <div class="arrow">→</div>
     <div class="box">
       <h3>3. Speak and act</h3>
       <p><b>Speech output</b> with the phone's own voices (speechSynthesis), sentence by sentence.</p>
       <p>One big symbol on screen, with captions.</p>
-      <p><b>tel:</b> links to 1930 or family after a spoken "haan". <b>wa.me</b> link to forward the SMS to family on WhatsApp.</p>
+      <p><b>tel:</b> links to 1930 or family after a spoken yes. <b>wa.me</b> link to forward the SMS to family on WhatsApp.</p>
     </div>
   </div>
   <div class="cols">
@@ -305,7 +305,7 @@
     </div>
     <div class="card soft">
       <h3>Server and checks</h3>
-      <p style="font-size:16px">A small Node 22 server with no build step and no database. <b>docker compose up</b> starts it with no keys. 23 automated tests cover every sample verdict, the scam rules, language detection, the share link and the no-key start.</p>
+      <p style="font-size:16px">A small Node 22 server with no build step and no database. <b>docker compose up</b> starts it with no keys. 45 automated tests cover every sample verdict, the scam rules, real messages that must not raise alarms, languages, the share link and the no-key start. GitHub Actions runs them and a real docker compose up with no keys on every push.</p>
     </div>
   </div>
 </section>
@@ -320,7 +320,7 @@
       <li><b>It never says "safe".</b> The most it says is "this looks real; still, ask your family before you pay anything", and only for known patterns (bills, bank alerts, OTPs) with no link, mobile number or UPI ID in them.</li>
       <li><b>For a scam, it never reads out the scammer's instructions:</b> no link, no number to call, nothing to pay.</li>
       <li><b>When unsure, it says so:</b> "I'm not sure. Please show this to someone you trust."</li>
-      <li><b>Calls and WhatsApp forwards need a spoken "haan".</b> The red 1930 button is always one tap away.</li>
+      <li><b>Calls need a spoken yes; WhatsApp forwards happen only when asked for.</b> The red 1930 button is always one tap away.</li>
     </ol>
     <ol class="tight" start="6">
       <li><b>Privacy:</b> the rules run on the phone. With AI on, only the message text is sent, through our server, to the AI provider for that one request. Our server stores nothing, and its logs keep only the error type. The family name and number stay on the phone.</li>
@@ -490,10 +490,10 @@
         <li>Share or paste an SMS, tap once, hear what it is, what it asks and the verdict with a reason.</li>
         <li>Tell the story of a phone call, answer up to 3 yes/no questions, hear the verdict.</li>
         <li>Voice follow-ups: repeat, amount, where to pay, send to family, call 1930, stop.</li>
-        <li>Calls to 1930 or family with a spoken "haan" first; WhatsApp forward to family.</li>
-        <li>Hindi and English complete; replies follow the language of each sentence.</li>
-        <li>Family settings: language, name, number, captions, demo mode with sample messages.</li>
-        <li>Starts with <b>docker compose up</b> and no keys; 23 automated tests pass.</li>
+        <li>Calls to 1930 or family with a spoken yes first; WhatsApp forward to family, with where to report a scam.</li>
+        <li>English (default) and Hindi complete; replies follow the language of each sentence. 20 scam signals from RBI, NPCI and DoT advisories.</li>
+        <li>Family settings, sample messages, and a ▶ Demo button that plays a full conversation.</li>
+        <li>Starts with <b>docker compose up</b> and no keys; 45 automated tests pass in CI.</li>
       </ul>
     </div>
     <div class="card soft">
@@ -515,7 +515,7 @@
   <p class="kicker">Roadmap</p>
   <h2>From "share an SMS" to a helper that is already listening for trouble</h2>
   <div class="road">
-    <div class="phase done"><p class="st">Built</p><h3>Phase 1: SMS</h3><p>Share or paste an SMS and hear what it is, what it asks, and whether it is a scam.</p><p>Hindi and English; Tamil and Bengali beta.</p></div>
+    <div class="phase done"><p class="st">Built</p><h3>Phase 1: SMS</h3><p>Share or paste an SMS and hear what it is, what it asks, and whether it is a scam.</p><p>English and Hindi; Tamil and Bengali beta.</p></div>
     <div class="phase done"><p class="st">Built (prototype)</p><h3>Phase 2: calls</h3><p>Describe a call in your own words; yes/no questions; digital arrest and fake police scripts caught.</p></div>
     <div class="phase"><p class="st">Next</p><h3>Phase 3: Android auto reader</h3><p>Reads each new SMS aloud as it arrives, with permission. Checks the sender: real bank SMS come from registered sender IDs, many scams from 10-digit numbers.</p></div>
     <div class="phase"><p class="st">Later</p><h3>Phase 4: after-call check</h3><p>When an unknown call ends, the app asks "Was that call okay?" Family alerts to more than one relative. Offline speech.</p></div>

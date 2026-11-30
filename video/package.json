@@ -1,0 +1,13 @@
+{
+  "name": "padh-ke-batao-video",
+  "private": true,
+  "type": "module",
+  "description": "Renders the demo video from the app's own demo mode. Windows only: uses Windows voices and the installed Microsoft Edge.",
+  "scripts": {
+    "video": "node make-video.mjs"
+  },
+  "dependencies": {
+    "mediabunny": "1.65.2",
+    "playwright-core": "1.65.1"
+  }
+}

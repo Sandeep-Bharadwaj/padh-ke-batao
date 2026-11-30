@@ -113,7 +113,7 @@
   const URGENT = /(block|blocked|suspend|deactivat|expire|expiring|today|immediately|urgent|within 24|turant|aaj|band ho|kyc|update now|verify now|pending|last warning|तुरंत|आज|बंद)/;
   const THREAT = /(arrest|police|\bcbi\b|\bed\b|customs|narcotics|\bcourt\b|\bwarrant\b|\bfir\b|giraftar|case darj|digital arrest|गिरफ्तार|पुलिस)/;
   const LOTTERY = /(lottery|lucky draw|prize|winner|you have won|won rs|jeeta|jeete|inaam|claim your|kbc|इनाम|लॉटरी|जीत)/;
-  const PAY = /(pay|send|transfer|deposit|processing fee|fee of|bhejo|bhejiye|jama|भेजें|जमा)/;
+  const PAY = /(\bpay(ing|ment)?\b|\bpaid\b|send|transfer|deposit|processing fee|fee of|bhejo|bhejiye|jama|भेजें|जमा)/; // not "Paytm"
   const APP = /(\.apk|anydesk|teamviewer|quick ?support|rustdesk|screen ?share|install (this|the|our) app|download (this|the|our) app)/;
   const POWER = /(electricity|bijli|power|vidyut|बिजली)/;
   const CUT = /(disconnect|cut|kat|kaat|कट|काट)/;
@@ -138,7 +138,13 @@
   const DAILY = /(per day|daily|a day|\/day|per task|per like|\broz\b|rozana|रोज|प्रतिदिन)/;
   const CHAT_CONTACT = /(whatsapp|telegram|wa\.me|t\.me|contact|join|apply|message (us|me|hr))/;
   // Investment scams promise sure, fast or huge profits (SEBI warns no one can promise returns).
-  const INVEST = /(double (your |the )?(money|investment|amount)|paisa double|पैसा डबल|daily profit|\d+ ?% ?(profit |returns? )?(daily|weekly|per day|per week|every day|every week|a day|a week)|stock tips|trading (group|tips|signals)|vip (stock |trading )?group|(stock|trading|crypto|investment) (whatsapp|telegram) group|invest (rs\.?|₹) ?[\d,]+ (and|&) (get|earn))/;
+  const INVEST = /(double (your |the )?(money|investment|amount)|paisa double|पैसा डबल|daily profit|\d+ ?% ?(profit |returns? )?(daily|weekly|per day|per week|every day|every week|a day|a week)|stock (market )?tips|trading (group|tips|signals)|vip[a-z ]{0,25}group|(stock|trading|crypto|investment) (whatsapp|telegram) group|invest (rs\.?|₹) ?[\d,]+ (and|&) (get|earn))/;
+  // "Guaranteed 30% returns" is a scam sign when it comes with a WhatsApp or Telegram group.
+  const PROMISE = /((guaranteed|assured|sure|fixed) (\d+ ?% )?(returns?|profits?|income)|\d+ ?% (guaranteed|assured) (returns?|profits?))/;
+  const GROUP_CHAT = /(whatsapp|telegram|wa\.me|t\.me|join (our|the|my|this) )/;
+  // "Your KYC has expired, your account will be blocked, call 7008xxxxxx": banks use toll-free numbers.
+  const ACCOUNT_WORD = /(\bkyc\b|\bpan\b|aadhaa?r|account|wallet|\bcard\b|net ?banking|yono)/;
+  const CALL_WORD = /(\bcall\b|contact|whatsapp|\bdial\b|speak to|talk to)/;
   // Loan scams take a "processing fee" first and never give the loan.
   const LOAN = /(\bloans?\b|लोन|ऋण)/;
   const LOAN_HOOK = /(approved|sanctioned|pre-?approved|disburs|instant|guaranteed|without (documents|cibil)|no cibil)/;
@@ -160,10 +166,11 @@
     if (PARCEL.test(t) && ADDRESS_UPDATE.test(t) && risky) signals.push('parcel_link');
     if (CUT_THREAT.test(t) && TELECOM_AUTH.test(t)) signals.push('telecom_threat');
     if ((TASK.test(t) || (JOB_WORD.test(t) && EARN.test(t) && DAILY.test(t))) && (CHAT_CONTACT.test(t) || risky || f.mobile)) signals.push('job_scam');
-    if (INVEST.test(t)) signals.push('investment_scam');
+    if (INVEST.test(t) || (PROMISE.test(t) && GROUP_CHAT.test(t))) signals.push('investment_scam');
     if (LOAN.test(t) && LOAN_HOOK.test(t) && FEE_FIRST.test(t) && !NO_FEE.test(t)) signals.push('loan_fee');
     if (risky && (f.kind === 'bank' || BANK_NAME.test(t)) && BANK_ACTION.test(t)) signals.push('fake_bank_link');
     if (risky && URGENT.test(t)) signals.push('link_urgency');
+    if (f.mobile && ACCOUNT_WORD.test(t) && CALL_WORD.test(t) && URGENT.test(t) && !/(customer care|helpline|toll free)/.test(t)) signals.push('kyc_call');
     if (THREAT.test(t)) signals.push('threat');
     if (LOTTERY.test(t) && (PAY.test(t) || f.hasLink || f.mobile || f.upi)) signals.push('lottery');
     if (PAY.test(t) && (f.upi || (f.mobile && !/customer care|helpline|toll free/.test(t)))) signals.push('personal_payment');
